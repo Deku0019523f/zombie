@@ -144,3 +144,11 @@
   .screen.menu .logo .tag { padding: 0 0 0 38px; } .logo .tag::before { width: 28px; } .logo .tag::after { display: none; }
   .row2 .btn { white-space: nowrap; font-size: 12px; letter-spacing: .04em; padding-left: 4px; padding-right: 4px; }
 }
+
+/* ===== HUD véhicule : jauge de carburant ===== */
+#fuelBox { position: absolute; left: 50%; bottom: calc(var(--safe-b, 0px) + 96px); transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: rgba(10,12,11,.62); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; pointer-events: none; }
+#fuelBox .ico { width: 22px; height: 22px; } #fuelBox .fb { display: flex; flex-direction: column; gap: 3px; min-width: 120px; } #fuelBox .nbar { height: 8px; }
+#fuelBox #barFuel { height: 100%; width: 100%; background: linear-gradient(90deg, #e2a03c, #ffd27a); transition: width .3s; } #fuelBox #barFuel.low { background: #e23b3b; animation: fpulse .8s infinite alternate; }
+#fuelTxt { font-size: 12px; letter-spacing: .1em; opacity: .85; text-transform: uppercase; }
+@keyframes fpulse { to { opacity: .45; } }
+#fuelBox .nbar { height: 8px; width: 100%; background: rgba(255,255,255,.16); border-radius: 4px; overflow: hidden; }
