@@ -150,7 +150,7 @@ export class Sim {
     this.setWeapon(list[(i + dir + list.length) % list.length]);
   }
 
-  // ---------------------------------------------------------------- mêlée : zombies, PNJ hostiles, arbres (bois), rochers (pierre)
+  // ---------------------------------------------------------------- mêêlee : zombies, arbres (bois), rochers (pierre)
   startSwing(W) {
     this.fireCD = W.interval; this.swingT = W.interval; this.swingDone = false;
     this.emit({ type: 'swing', w: this.cur, anim: W.anim });
@@ -169,7 +169,8 @@ export class Sim {
       if (z.dead) continue;
       const T = ZOMBIES[z.type] || NPC_TYPES[z.type], c = this.inCone(z.x, z.z, W.range + T.radius, W.arc);
       if (!c || blockedBetween(P.x, P.z, z.x, z.z, this.cols)) continue;
-      if (c.d + c.ang < bs) { bs = c.d + c.ang; best = z; }
+      const sc = c.d + c.ang + (z.npc && !this.foeOfPlayer(z) ? 1.5 : 0);
+      if (sc < bs) { bs = sc; best = z; }
     }
     this.noise(P.x, P.z, W.noise);
     if (best) {
@@ -215,7 +216,7 @@ export class Sim {
     let best = null, bestAng = ASSIST;
     const mz = this.muzzle();
     for (const z of this.targets()) {
-      if (z.dead) continue;
+      if (z.dead || (z.npc && !this.foeOfPlayer(z))) continue;          // la visée assistée ne vise pas les PNJ pacifiques
       const T = ZOMBIES[z.type] || NPC_TYPES[z.type], y = T.h * 0.62;
       const vx = z.x - cam.pos[0], vy = y - cam.pos[1], vz = z.z - cam.pos[2];
       const l = Math.hypot(vx, vy, vz) || 1;
@@ -340,7 +341,8 @@ export class Sim {
       if (d > S.despawn && z.state !== 'chase') { Z.splice(i, 1); continue; }
       if (P.dead) { z.anim = 'idle'; continue; }
 
-      // ---- perception : vue (bloquée par les murs),ouïe (course = bruyant, immobile = discret, accroupi = encore plus), bruits
+      if (this.npcs.length && z.state !== 'chase' && this.zombieVsNpc(z, T, dt, cols, H)) continue;     // gangs et policiers attaqués par les zombies
+      // ---- perception : vue (bloquée par les murs), ouïe (course = bruyant, immobile = discret, accroupi = encore plus), bruits
       if (z.state !== 'chase') {
         const sight = (this.isNight() ? S.sightNight : S.sightDay) * (P.sprinting ? 1.6 : P.moving ? 1 : 0.5) * (P.crouch ? MOVE.crouchSight : 1);
         let seen = z.alerted;
