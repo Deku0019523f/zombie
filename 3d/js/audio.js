@@ -1,16 +1,17 @@
 // Sons synthétisés (WebAudio) : aucun fichier audio. Le contexte doit être débloqué par un geste de l'utilisateur.
-let ctx = null, master = null, muted = false, noiseBuf = null, lastGroan = 0;
+let ctx = null, master = null, muted = false, vol = 1, noiseBuf = null, lastGroan = 0;
 
 export function unlock() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(ctx.destination);
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : 0.55 * vol; master.connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   if (ctx.state === 'suspended') ctx.resume();
 }
-export function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.55; }
+export function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : 0.55 * vol; }
+export function setVolume(v) { vol = Math.min(1, Math.max(0, v)); if (master && !muted) master.gain.value = 0.55 * vol; }
 export const isMuted = () => muted;
 
 function tone(freq, dur, { type = 'sine', vol = 0.3, slide = 0, delay = 0 } = {}) {
