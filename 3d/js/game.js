@@ -11,6 +11,8 @@ import { createTrade } from './trade.js';
 import { NPC_MODELS } from './npcs.js';
 import { ui } from './ui.js';
 import * as audio from './audio.js';
+import { settings, stats, saveStats, recordGame, applyDifficulty, QUALITY } from './settings.js';
+import { initMenu } from './menu.js';
 
 const BEST_KEY = 'zs3d_best', SAVE_KEY = 'zs3d_save';
 const saveGet = () => { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return d && d.v ? d : null; } catch { return null; } };
@@ -52,23 +54,35 @@ export async function boot() {
   const closeInv = () => { if (inv.isOpen()) inv.show(false); input.clear(); };
   const toggleInv = () => { if (trade.isOpen()) return; if (mode !== 'play' || paused || sim.player.dead || sim.over) return; if (inv.isOpen()) closeInv(); else { input.clear(); inv.show(true); } };
 
+  // réglages : volume, qualité (résolution du rendu), compteur FPS ; la sensibilité et la brume passent par settings.js
+  const fpsEl = document.getElementById('fps'); let fpsN = 0, fpsT = 0;
+  const applyAll = () => {
+    audio.setVolume(settings.volume);
+    view.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, (QUALITY[settings.quality] || QUALITY.high).dpr)); view.resize();
+    fpsEl.classList.toggle('hidden', !settings.fps);
+  };
+  const saveInfo = () => { const d = saveGet(); if (!d) return ''; const h = (d.clock / 3600) % 24; return 'Jour ' + (Math.floor(d.clock / 86400) + 1) + ' · ' + String(Math.floor(h)).padStart(2, '0') + ' h ' + String(Math.floor((h % 1) * 60)).padStart(2, '0') + ' · ' + Math.round(d.P.hp) + ' PV'; };
+  const menuCtl = initMenu({ onChange: applyAll, getSaveInfo: saveInfo });
+  const showMenu = () => { menuCtl.refreshMenu(); ui.menu(best, !!saveGet()); };
+  applyAll();
+
   const begin = (save) => {
-    audio.unlock(); sim.reset(save); input.clear(); inv.show(false); mode = 'play'; paused = false; ui.hud(true); ui.pause(false);
+    applyDifficulty(); audio.unlock(); sim.reset(save); input.clear(); inv.show(false); mode = 'play'; paused = false; ui.hud(true); ui.pause(false);
     view.syncWorld();
     ui.banner(save ? 'DE RETOUR' : 'VOUS VOUS RÉVEILLEZ', save ? 'Jour ' + sim.day() : 'Cabane abandonnée… trouvez de quoi survivre', 3200);
     if (document.documentElement.requestFullscreen && matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen().catch(() => {});
   };
   const start = () => { saveSet(null); begin(null); };
   const cont = () => begin(saveGet());
-  const doSave = () => { if (mode === 'play' && !sim.player.dead && !sim.over) saveSet(sim.serialize()); };
+  const doSave = () => { saveStats(); if (mode === 'play' && !sim.player.dead && !sim.over) saveSet(sim.serialize()); };
   let saveT = 0;
-  const setPause = (p) => { if (mode !== 'play') return; if (p) { doSave(); inv.show(false); trade.close(); } paused = p; ui.pause(p); input.clear(); if (document.pointerLockElement) document.exitPointerLock(); };
+  const setPause = (p) => { if (mode !== 'play') return; if (p) { doSave(); inv.show(false); trade.close(); const hr = sim.hour(); document.getElementById('pauseInfo').textContent = 'Jour ' + sim.day() + ' · ' + String(Math.floor(hr)).padStart(2, '0') + ' h ' + String(Math.floor((hr % 1) * 60)).padStart(2, '0') + ' · ' + Math.round(sim.player.hp) + ' PV · ' + sim.kills + ' zombies abattus'; } paused = p; ui.pause(p); input.clear(); if (document.pointerLockElement) document.exitPointerLock(); };
 
   document.getElementById('btnContinue').addEventListener('click', cont);
   document.getElementById('btnStart').addEventListener('click', start);
   document.getElementById('btnRestart').addEventListener('click', start);
   document.getElementById('btnResume').addEventListener('click', () => { audio.unlock(); setPause(false); });
-  document.querySelectorAll('.js-menu').forEach(b => b.addEventListener('click', () => { doSave(); inv.show(false); mode = 'menu'; paused = false; sim.reset(); view.syncWorld(); ui.menu(best, !!saveGet()); }));
+  document.querySelectorAll('.js-menu').forEach(b => b.addEventListener('click', () => { doSave(); inv.show(false); mode = 'menu'; paused = false; sim.reset(); view.syncWorld(); showMenu(); }));
   const snd = document.getElementById('btnSound');
   snd.addEventListener('click', () => { audio.setMuted(!audio.isMuted()); snd.textContent = audio.isMuted() ? 'SON : NON' : 'SON : OUI'; });
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
@@ -108,6 +122,7 @@ export async function boot() {
         case 'death': A.death(); break;
         case 'gameover': {
           saveSet(null);
+          recordGame(e);
           const isBest = e.days > best; if (isBest) { best = e.days; bestSet(best); }
           inv.show(false); mode = 'over'; ui.over(e, best, isBest); break;
         }
@@ -136,9 +151,10 @@ export async function boot() {
         if (groanT <= 0) { groanT = 1.2 + Math.random(); if (sim.zombies.some(z => !z.dead && z.state === 'chase' && Math.hypot(z.x - sim.player.x, z.z - sim.player.z) < 16)) audio.sfx.groan(); }
       }
     }
-    if (mode === 'play') map.update(dt);
+    if (mode === 'play') { map.update(dt); if (!paused) stats.playSec += dt; }
+    if (settings.fps) { fpsN++; fpsT += dt; if (fpsT >= 0.5) { fpsEl.textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; } }
     view.render(frozen ? 0 : dt, mode === 'menu' ? 'menu' : 'play');
   }
-  ui.menu(best, !!saveGet());
+  showMenu();
   requestAnimationFrame(frame);
 }

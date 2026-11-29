@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/ui-skin.css">
 <link rel="stylesheet" href="css/ui-inventory.css">
 <link rel="stylesheet" href="css/ui-controls.css">
+<link rel="stylesheet" href="css/ui-menu.css">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -99,20 +100,112 @@
   <p id="loadTxt">Chargement…</p>
 </section>
 
-<section id="screenMenu" class="screen hidden">
-  <h1>DERNIER <span>REMPART</span></h1>
-  <p class="tag">SURVIVRE · FOUILLER · CONSTRUIRE</p>
-  <button id="btnContinue" class="btn primary hidden">CONTINUER</button>
-  <button id="btnStart" class="btn primary">NOUVELLE PARTIE</button>
-  <p id="menuBest" class="best"></p>
-  <p class="help">Vous vous réveillez dans une cabane avec presque rien. Fouillez, récoltez du bois et de la pierre, construisez un abri avant la nuit.<br>Tactile : joystick à gauche (poussé à fond = sprint) · glisser à droite pour viser · gros bouton ou bouton gauche = frapper / tirer / poser · flèches doubles = sprint · haut = sauter · bas = s'accroupir (discret) · lunette = viser · main = fouiller / ouvrir · sac = inventaire · marteau = construire (5e bouton = piège à ours) · toucher l'arme en bas = changer d'arme<br>Clavier : ZQSD/WASD · souris (clic droit = viser) · Espace sauter · C / Ctrl accroupi · Maj sprint · E utiliser · B construire · I inventaire · 1-3 objets · X arme</p>
+<section id="screenMenu" class="screen hidden menu">
+  <div class="mfog"></div>
+  <header class="logo">
+    <p class="kicker">SURVIE · APOCALYPSE ZOMBIE</p>
+    <h1>DERNIER <span>REMPART</span></h1>
+    <p class="tag">SURVIVRE · FOUILLER · CONSTRUIRE</p>
+    <p id="menuBest" class="best"></p>
+  </header>
+  <nav class="mnav">
+    <button id="btnContinue" class="btn primary hidden"><b>CONTINUER</b><small id="saveInfo"></small></button>
+    <button id="btnNew" class="btn primary"><b>NOUVELLE PARTIE</b></button>
+    <div class="row2"><button class="btn" data-open="screenHelp">COMMENT JOUER</button><button class="btn" data-open="screenOptions">OPTIONS</button></div>
+    <div class="row2"><button class="btn" data-open="screenStats">RECORDS</button><button class="btn" data-open="screenCredits">CRÉDITS</button></div>
+  </nav>
+  <p class="ver">Jeu 3D de survie · tactile et clavier</p>
+</section>
+
+<section id="screenNew" class="screen hidden dim sub">
+  <h2>NOUVELLE PARTIE</h2>
+  <p class="lead">Choisis ta difficulté. Tu te réveilles dans une cabane au cœur de la forêt, avec un couteau et une bouteille d'eau.</p>
+  <div id="diffCards" class="cards"></div>
+  <p id="diffDesc" class="lead small"></p>
+  <div class="row2"><button id="btnStart" class="btn primary">COMMENCER</button><button class="btn" data-back>RETOUR</button></div>
+</section>
+
+<section id="screenOptions" class="screen hidden dim sub">
+  <h2>OPTIONS</h2>
+  <div class="opts">
+    <label class="opt"><span>Volume</span><input id="optVol" type="range" min="0" max="100" step="5"><output id="outVol"></output></label>
+    <label class="opt"><span>Sensibilité du regard</span><input id="optSens" type="range" min="40" max="220" step="10"><output id="outSens"></output></label>
+    <div class="opt"><span>Qualité graphique</span><div id="optQ" class="seg"></div></div>
+    <div class="opt"><span>Afficher les FPS</span><button id="optFps" class="tgl" type="button" aria-pressed="false"></button></div>
+    <div class="opt"><span>Difficulté (prochaine partie)</span><div id="optD" class="seg"></div></div>
+  </div>
+  <p class="lead small">Qualité basse = résolution réduite et brume plus proche : conseillé si le jeu saccade.</p>
+  <button class="btn primary" data-back>RETOUR</button>
+</section>
+
+<section id="screenHelp" class="screen hidden dim sub">
+  <h2>COMMENT JOUER</h2>
+  <div class="tabs" id="helpTabs"><button data-tab="t" class="on">TACTILE</button><button data-tab="k">CLAVIER</button><button data-tab="c">CONSEILS</button></div>
+  <div class="tabbody" id="helpBody">
+    <div data-pane="t">
+      <ul>
+        <li><b>Joystick gauche</b> : se déplacer (poussé à fond = sprint)</li>
+        <li><b>Glisser à droite</b> : viser · <b>gros bouton</b> : frapper, tirer ou poser</li>
+        <li><b>Flèches doubles</b> : sprint · <b>haut</b> : sauter · <b>bas</b> : s'accroupir (discret)</li>
+        <li><b>Lunette</b> : viser · <b>Main</b> : fouiller, ouvrir, parler, conduire</li>
+        <li><b>Sac</b> : inventaire · <b>Marteau</b> : construire (5<sup>e</sup> bouton : piège à ours)</li>
+        <li><b>Carte</b> : toute la région · <b>toucher l'arme</b> en bas : changer d'arme</li>
+      </ul>
+    </div>
+    <div data-pane="k" class="hidden">
+      <ul>
+        <li><b>Z Q S D</b> / <b>W A S D</b> : se déplacer · <b>Maj</b> : sprint · <b>Espace</b> : sauter</li>
+        <li><b>C</b> / <b>Ctrl</b> : s'accroupir · <b>Souris</b> : viser · <b>clic gauche</b> : frapper / tirer</li>
+        <li><b>Clic droit</b> : viser · <b>E</b> : utiliser, fouiller, conduire · <b>R</b> : recharger</li>
+        <li><b>I</b> : inventaire · <b>B</b> : construire · <b>M</b> : carte · <b>1 2 3</b> : bandage, conserve, eau · <b>X</b> : arme</li>
+      </ul>
+    </div>
+    <div data-pane="c" class="hidden">
+      <ul>
+        <li><b>Jour 1</b> : fouille la cabane et les maisons, coupe du bois, trouve la pioche dans le coffre devant la cabane.</li>
+        <li><b>Avant la nuit</b> : construis un abri fermé (murs, porte) et un feu de camp. La pierre résiste trois fois plus longtemps que le bois.</li>
+        <li><b>Discrétion</b> : accroupi et immobile, les zombies te voient moins. Les tirs et les coups font du bruit.</li>
+        <li><b>Vivres</b> : la faim et la soif te tuent lentement. Les bennes, caisses et entrepôts se remplissent à nouveau avec le temps.</li>
+        <li><b>Marchands</b> : échangent du bois et de la pierre contre vivres, armes et sac à dos. <b>Gangs</b> : camps hostiles, à éviter au début. <b>Police</b> : tire sur les zombies.</li>
+        <li><b>Véhicules</b> : approche-toi et touche « Conduire » pour traverser la carte vite, mais attention au bruit et aux dégâts.</li>
+      </ul>
+    </div>
+  </div>
+  <button class="btn primary" data-back>RETOUR</button>
+</section>
+
+<section id="screenStats" class="screen hidden dim sub">
+  <h2>RECORDS</h2>
+  <div id="statGrid" class="stats"></div>
+  <button class="btn primary" data-back>RETOUR</button>
+</section>
+
+<section id="screenCredits" class="screen hidden dim sub">
+  <h2>CRÉDITS</h2>
+  <div class="tabbody credits">
+    <p><b>Dernier Rempart</b> : jeu 3D de survie, créé par <b>Alec (Darkdeku225)</b> avec Claude. Moteur : three.js.</p>
+    <ul>
+      <li><b>Quaternius</b> : personnages, armes, véhicules, village, nature (CC0)</li>
+      <li><b>Kenney</b> : maisons de banlieue et bâtiments modulaires (CC0)</li>
+      <li><b>Cenji</b> : accessoires urbains et nature d'hiver</li>
+      <li><b>Nexa Visuals</b> : interface « Bunker Exodus » · polices Barlow Condensed et IBM Plex Mono (SIL OFL)</li>
+      <li><b>Pack « UI survival »</b> : boutons ronds, barres et cadres</li>
+      <li><b>Craftpix</b> : maisons médiévales modulaires · <b>Cozy Interiors</b> : mobilier</li>
+      <li><b>PSX Buildings</b>, <b>Abandoned Industrial Kit</b> : bâtiments et accessoires d'usine</li>
+    </ul>
+    <p class="small">Merci à tous les artistes qui partagent leur travail.</p>
+  </div>
+  <button class="btn primary" data-back>RETOUR</button>
 </section>
 
 <section id="screenPause" class="screen hidden dim">
   <h2>PAUSE</h2>
-  <button id="btnResume" class="btn primary">REPRENDRE</button>
-  <button id="btnSound" class="btn">SON : OUI</button>
-  <button class="btn js-menu">MENU</button>
+  <p id="pauseInfo" class="lead small"></p>
+  <div class="mnav">
+    <button id="btnResume" class="btn primary">REPRENDRE</button>
+    <div class="row2"><button class="btn" data-open="screenOptions">OPTIONS</button><button class="btn" data-open="screenHelp">AIDE</button></div>
+    <div class="row2"><button id="btnSound" class="btn">SON : OUI</button><button class="btn js-menu">MENU</button></div>
+  </div>
 </section>
 
 <section id="screenOver" class="screen hidden dim">
@@ -121,6 +214,8 @@
   <button id="btnRestart" class="btn primary">NOUVELLE PARTIE</button>
   <button class="btn js-menu">MENU</button>
 </section>
+
+<div id="fps" class="hidden"></div>
 
 <script type="module" src="js/main.js"></script>
 </body>
