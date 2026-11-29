@@ -14,9 +14,9 @@ let bannerTimer = 0, hitTimer = 0;
 
 export const ui = {
   loading(p, txt) { show('screenLoad', true); $('loadBar').style.width = Math.round(p * 100) + '%'; $('loadTxt').textContent = txt || ''; },
-  menu(best, canContinue) { show('screenLoad', false); show('screenMenu', true); show('hud', false); show('inv', false); show('screenOver', false); show('screenPause', false); show('btnContinue', !!canContinue); setText('menuBest', best > 0 ? 'Record : ' + best + (best > 1 ? ' jours' : ' jour') : ''); },
+  menu(best, canContinue) { document.querySelectorAll('.sub').forEach(e => e.classList.add('hidden')); show('screenLoad', false); show('screenMenu', true); show('hud', false); show('inv', false); show('screenOver', false); show('screenPause', false); show('btnContinue', !!canContinue); setText('menuBest', best > 0 ? 'Record : ' + best + (best > 1 ? ' jours' : ' jour') : ''); },
   hud(on) { show('hud', on); if (on) { show('screenMenu', false); show('screenOver', false); } },
-  pause(on) { show('screenPause', on); },
+  pause(on) { if (on) document.querySelectorAll('.sub').forEach(e => e.classList.add('hidden')); show('screenPause', on); if (!on) document.querySelectorAll('.sub').forEach(e => e.classList.add('hidden')); },
   over(info, best, isBest) {
     show('screenOver', true); show('hud', false); show('inv', false);
     $('overStats').innerHTML = `Vous avez survécu <b>${info.days}</b> jour${info.days > 1 ? 's' : ''} · <b>${info.kills}</b> zombies abattus` + (isBest ? '<br><span class="rec">NOUVEAU RECORD !</span>' : `<br>Record : ${best} jour${best > 1 ? 's' : ''}`);

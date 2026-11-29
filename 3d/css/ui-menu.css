@@ -1,0 +1,60 @@
+/* Menu principal, sous-écrans (nouvelle partie, options, aide, records, crédits) et pause.
+   Chargé après ui-skin.css. Les couleurs de repli viennent de style.css (--accent, --ink…). */
+.screen.menu { background:
+    radial-gradient(ellipse at 22% 55%, rgba(8,10,9,.78), rgba(5,6,5,.35) 62%),
+    linear-gradient(180deg, rgba(4,5,4,.55) 0%, rgba(4,5,4,0) 38%, rgba(4,5,4,.7) 100%);
+  flex-direction: column; gap: 18px; overflow: hidden; }
+.mfog { position: absolute; inset: -20%; pointer-events: none; opacity: .5;
+  background: radial-gradient(40% 30% at 20% 70%, rgba(190,200,185,.16), transparent 70%), radial-gradient(45% 30% at 75% 80%, rgba(190,200,185,.12), transparent 70%);
+  animation: mdrift 28s ease-in-out infinite alternate; }
+@keyframes mdrift { from { transform: translate3d(-4%, 0, 0); } to { transform: translate3d(5%, -3%, 0); } }
+.logo { position: relative; z-index: 1; }
+.logo h1 { font-size: clamp(38px, 8.5vw, 84px); line-height: .95; letter-spacing: .1em; text-shadow: 0 3px 0 rgba(0,0,0,.55), 0 10px 40px #000; }
+.logo h1 span { display: block; color: var(--accent); letter-spacing: .26em; }
+.kicker { margin: 0 0 8px; font-size: 13px; letter-spacing: .42em; opacity: .75; }
+.logo .tag { margin-top: 10px; position: relative; display: inline-block; padding: 0 56px; }
+.logo .tag::before, .logo .tag::after { content: ""; position: absolute; top: 50%; width: 44px; height: 2px; background: var(--accent); opacity: .8; }
+.logo .tag::before { left: 0; } .logo .tag::after { right: 0; }
+.logo .best { margin-top: 8px; font-size: 15px; letter-spacing: .12em; }
+.mnav { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; width: min(420px, 86vw); }
+.mnav .btn { width: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.mnav .btn b { font-weight: 600; letter-spacing: .2em; }
+.mnav .btn small { font-size: 13px; letter-spacing: .1em; opacity: .75; font-weight: 400; }
+.mnav .btn.primary small { opacity: .8; }
+.row2 { display: flex; gap: 10px; justify-content: center; }
+.row2 .btn { flex: 1; min-width: 0; font-size: 17px; letter-spacing: .1em; }
+.ver { position: relative; z-index: 1; margin: 6px 0 0; font-size: 12px; letter-spacing: .3em; opacity: .5; text-transform: uppercase; }
+
+/* paysage : logo à gauche, boutons à droite */
+@media (orientation: landscape) and (min-width: 700px) {
+  .screen.menu { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr auto; align-items: center; justify-items: center; gap: 0 24px; padding: 20px 4vw; text-align: left; }
+  .screen.menu .logo { grid-row: 1; text-align: left; justify-self: start; }
+  .screen.menu .logo .tag { padding: 0 0 0 56px; } .screen.menu .logo .tag::after { display: none; }
+  .screen.menu .mnav { grid-row: 1; justify-self: end; }
+  .screen.menu .ver { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-height: 430px) { .logo h1 { font-size: clamp(30px, 7vw, 52px); } .kicker { margin-bottom: 2px; font-size: 11px; } .mnav { gap: 7px; } .mnav .btn { padding-top: 9px; padding-bottom: 9px; font-size: 17px; } .screen.sub, #screenPause { gap: 8px; padding: 10px 20px; } }
+
+/* sous-écrans */
+.screen.sub, #screenPause { gap: 12px; background: radial-gradient(ellipse at center, rgba(8,10,9,.86), rgba(4,5,4,.95)); overflow-y: auto; justify-content: center; }
+.lead { margin: 0; max-width: 560px; font-size: 16px; line-height: 1.45; opacity: .85; } .lead.small { font-size: 14px; opacity: .65; min-height: 1.4em; }
+.cards { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.card { min-width: 130px; padding: 12px 16px; background: rgba(40, 48, 43, .8); border: 2px solid rgba(190, 180, 150, .35); color: var(--ink); font-family: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.card b { font-size: 19px; letter-spacing: .14em; font-weight: 600; } .card span { color: var(--accent); letter-spacing: .3em; font-size: 14px; }
+.card.on { border-color: var(--accent); background: rgba(70, 52, 20, .75); box-shadow: 0 0 0 1px var(--accent) inset, 0 0 22px rgba(226, 160, 60, .25); }
+.opts { display: flex; flex-direction: column; gap: 6px; width: min(560px, 92vw); }
+.opt { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 14px; padding: 9px 14px; background: rgba(30, 36, 32, .7); border-left: 3px solid rgba(190, 180, 150, .35); text-align: left; font-size: 17px; letter-spacing: .06em; }
+.opt > span { grid-column: 1; } .opt input[type=range] { grid-column: 1; width: 100%; accent-color: var(--accent); } .opt output { grid-column: 2; grid-row: 1 / span 2; min-width: 54px; text-align: right; color: var(--accent); font-family: "Plex Mono", monospace; }
+.seg { display: flex; gap: 0; grid-column: 2; grid-row: 1; } .seg button, .tgl { padding: 6px 12px; font-family: inherit; font-size: 14px; letter-spacing: .1em; color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid rgba(190,180,150,.4); cursor: pointer; }
+.seg button.on, .tgl[aria-pressed=true] { background: var(--accent); color: #1a0f02; border-color: var(--accent); font-weight: 700; }
+.opt .seg { grid-column: 2; } .tgl { min-width: 70px; }
+.tabs { display: flex; gap: 6px; } .tabs button { padding: 8px 16px; font-family: inherit; font-size: 16px; letter-spacing: .14em; color: var(--ink); background: rgba(255,255,255,.06); border: 1px solid rgba(190,180,150,.35); border-bottom-width: 3px; cursor: pointer; }
+.tabs button.on { border-bottom-color: var(--accent); color: var(--accent); background: rgba(226,160,60,.1); }
+.tabbody { width: min(640px, 92vw); max-height: 52vh; overflow-y: auto; text-align: left; padding: 10px 16px; background: rgba(24, 28, 25, .7); border-top: 2px solid rgba(190,180,150,.3); font-size: 16px; line-height: 1.45; }
+.tabbody ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; } .tabbody b { color: #f1d9a6; font-weight: 600; } .tabbody p { margin: 6px 0; } .tabbody .small { font-size: 13px; opacity: .6; }
+.hidden { display: none !important; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(150px, 1fr)); gap: 8px; width: min(560px, 92vw); }
+.stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; background: rgba(30, 36, 32, .75); border-left: 3px solid var(--accent); text-align: left; }
+.stat span { font-size: 13px; letter-spacing: .12em; opacity: .65; text-transform: uppercase; } .stat b { font-size: 26px; font-family: "Plex Mono", monospace; font-weight: 500; color: #f1d9a6; }
+#fps { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 4px); left: 50%; transform: translateX(-50%); z-index: 30; padding: 1px 8px; font: 500 12px "Plex Mono", monospace; color: #bfe3a8; background: rgba(0,0,0,.5); pointer-events: none; }
+#screenPause .mnav { width: min(380px, 86vw); }
