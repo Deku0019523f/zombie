@@ -203,7 +203,7 @@ export class View {
     const g = new THREE.Group();
     const spec = {
       bandage: ['props/Bandages.glb', 1.3, 0x33dd66], food: ['props/Can_Closed.glb', 0.7, 0xffc833], water: ['props/WaterBottle_1.glb', 0.3, 0x44aaff],
-      wood: ['props/WoodLog.glb', 0.13, 0xb07a40], match: ['props/Matchbox.glb', 0.45, 0xff8844], backpack: ['props/Backpack.glb', 0.16, 0x9ccf5a],
+      wood: ['props/WoodLog.glb', 0.13, 0xb07a40], match: ['props/Matchbox.glb', 0.45, 0xff8844], backpack: ['props/Backpack.glb', 0.16, 0x9ccf5a], fuel: ['props/GasCan.glb', 0.2, 0xff5533],
     }[pk.kind] || ['village/Prop_Crate.gltf', 0.35, 0xffffff];
     const inst = instance(spec[0]) || placeholder(spec[2], 0.5, 0.25);
     inst.object.scale.setScalar(spec[1]); g.add(inst.object);

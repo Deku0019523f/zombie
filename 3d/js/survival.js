@@ -1,6 +1,6 @@
 // Systèmes de SURVIE greffés sur la classe Sim (sim.js) : temps, besoins, inventaire, fouille, interactions,
 // construction d'abris, sauvegarde. Aucune dépendance à three.js ni au DOM (testable sous Node).
-import { PLAYER, WEAPONS, SURVIVAL as S, PIECES, PIECE_ORDER, LOOT, ITEMS, PICKUP } from './config.js';
+import { PLAYER, WEAPONS, SURVIVAL as S, PIECES, PIECE_ORDER, LOOT, ZONE_LOOT, LOOT_GUN, LOOT_FAR, ITEMS, PICKUP } from './config.js';
 import { pushOut, distToBox } from './logic.js';
 
 const SLOT_ITEMS = ['bandage', 'food', 'water'];   // barre rapide : touches / boutons 1 2 3
@@ -167,6 +167,8 @@ export const survivalMethods = {
     } else if (id === 'water') {
       if (P.thirst >= 98) { this.emit({ type: 'tip', text: 'Vous n\'avez pas soif' }); return; }
       P.thirst = Math.min(100, P.thirst + S.waterGain);
+    } else if (id === 'fuel') {
+      if (!this.refuel()) return;
     } else return;
     this.inv[id]--; this.emit({ type: 'use', id });
   },
@@ -178,8 +180,11 @@ export const survivalMethods = {
   // ---------------------------------------------------------------- fouille et interactions
   search(sp) {
     const table = LOOT[sp.kind] || LOOT.house, got = [];
-    for (const [id, a, b, ch] of table.rolls) {
+    const zm = ZONE_LOOT[this.layout.zoneAt(sp.x, sp.z)] || {}, c = this.layout.cabin;
+    const far = Math.min(1, Math.hypot(sp.x - c.cx, sp.z - c.cz) / LOOT_FAR.dist), farK = LOOT_FAR.min + (LOOT_FAR.max - LOOT_FAR.min) * far;
+    for (const [id, a, b, ch0] of table.rolls) {
       if (id === 'backpack' && this.hasBag()) continue;                  // un seul sac à dos
+      const ch = Math.min(1, ch0 * (zm[id] === undefined ? 1 : zm[id]) * (LOOT_GUN.has(id) && sp.kind !== 'cabin' ? farK : 1));
       if (this.rng() < ch) got.push(this.giveItem(id, a + Math.floor(this.rng() * (b - a + 1))));
     }
     sp.searched = true; sp.at = this.t;
@@ -205,7 +210,7 @@ export const survivalMethods = {
       if (d < 1.7 && d < bd) { bd = d; best = { kind: 'vehicle', V, label: 'Conduire' }; }
     }
     if (!this.driving) for (const n of this.npcs) {
-      if (n.role !== 'merchant') continue;
+      if (n.role !== 'merchant' || n.dead || n.fleeT > 0) continue;
       const d = Math.hypot(P.x - n.x, P.z - n.z);
       if (d < 3.2 && d < bd) { bd = d; best = { kind: 'npc', n, label: 'Commercer' }; }
     }
@@ -326,7 +331,7 @@ export const survivalMethods = {
       felled: this.trees.filter(t => t.felled).map(t => t.i), mined: this.rocks.filter(r => r.gone).map(r => r.i),
       looted: this.spots.filter(s => s.searched).map(s => ({ id: s.id, age: Math.round(this.t - s.at) })),
       pieces: this.pieces.map(p => ({ kind: p.kind, x: p.x, z: p.z, yaw: p.yaw, hp: p.hp, open: p.open })),
-      vehicles: this.vehicles.map(V => ({ x: V.x, z: V.z, yaw: V.yaw, hp: V.hp, wrecked: V.wrecked })),
+      vehicles: this.vehicles.map(V => ({ x: V.x, z: V.z, yaw: V.yaw, hp: V.hp, fuel: V.fuel, wrecked: V.wrecked })),
       npcs: this.npcs.map(n => ({ hp: n.hp, dead: n.dead, x: n.x, z: n.z, at: Math.max(0, Math.round(n.spawnAt - this.t)) })),
     };
   },
@@ -340,7 +345,7 @@ export const survivalMethods = {
     for (const l of d.looted || []) { const s = this.spots[l.id]; if (s) { s.searched = true; s.at = this.t - l.age; } }
     for (const p of [...this.pieces]) this.removePiece(p);
     for (const p of d.pieces || []) { const pc = this.addPiece(p.kind, p.x, p.z, p.yaw); pc.hp = p.hp; pc.open = !!p.open; pc.col.off = pc.open; }
-    (d.vehicles || []).forEach((o, i) => { const V = this.vehicles[i]; if (V) { V.x = o.x; V.z = o.z; V.yaw = o.yaw; V.hp = o.hp; V.wrecked = !!o.wrecked; V.v = 0; this.syncVehicleCols(V); } });
+    (d.vehicles || []).forEach((o, i) => { const V = this.vehicles[i]; if (V) { V.x = o.x; V.z = o.z; V.yaw = o.yaw; V.hp = o.hp; if (o.fuel != null) V.fuel = o.fuel; V.wrecked = !!o.wrecked; V.v = 0; this.syncVehicleCols(V); } });
     (d.npcs || []).forEach((o, i) => { const n = this.npcs[i]; if (n) { n.hp = o.hp; n.dead = !!o.dead; n.x = o.x; n.z = o.z; n.col.off = n.dead; n.spawnAt = this.t + (o.at || 0); this.syncNpcCol(n); if (n.dead) n.anim = 'death'; } });
     this._prev = {}; for (const id in ITEMS) this._prev[id] = this.inv[id] || 0;
     this.nightFlag = this.isNight();

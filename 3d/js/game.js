@@ -31,7 +31,7 @@ export async function boot() {
     'props/Bandages.glb', 'props/Can_Closed.glb', 'props/WaterBottle_1.glb', 'props/Bonfire.glb', 'props/Bonfire_Fire.glb', 'props/Shovel.glb',
     BACKPACK_VIEW.model, 'props/WoodLog.glb', 'props/Matchbox.glb', 'props/BearTrap_Open.glb',
     ...(layout.cabin.models || []), ...NPC_MODELS, 'weapons/Pistol.gltf',
-    ...['Rock_1','Rock_2','Rock_3','Rock_4','Rock_5','Rock_6','Rock_7','Bush_1','Bush_2','BushBerries_1','TreeStump','TreeStump_Moss','Wheat','Corn_1','CommonTree_1','CommonTree_2','CommonTree_3','BirchTree_1','BirchTree_2'].map(n => `nouveau/quaternius_ultimate_nature/${n}.fbx`),
+    ...['Rock_1','Rock_2','Rock_3','Rock_4','Rock_5','Rock_6','Rock_7','Bush_1','Bush_2','BushBerries_1','TreeStump','TreeStump_Moss','Wheat','Corn_1','CommonTree_1','CommonTree_2','CommonTree_3','BirchTree_1','BirchTree_2','PineTree_1','PineTree_2','CommonTree_Dead_1','BirchTree_Dead_1','CommonTree_Autumn_1','Cactus_1','Cactus_2','Cactus_3','CactusFlowers_2','Flowers','Grass','Grass_2','Grass_Short','Plant_1','Plant_2','Plant_3'].map(n => `nouveau/quaternius_ultimate_nature/${n}.fbx`),
   ];
   const failed = await loadAll(list, (p, n) => ui.loading(p, 'Chargement… ' + Math.round(p * 100) + ' %'));
   if (!has(PLAYER.model)) {
@@ -108,6 +108,7 @@ export async function boot() {
         case 'trap': A.pieceBreak(); ui.hitMarker(true); ui.banner('Piège déclenché', null, 900); break;
         case 'crash': A.pieceBreak(); break;
         case 'vehicle': A.door(e.on); if (e.on) ui.banner(e.name, 'Joystick : haut = accélérer, bas = freiner, côtés = tourner', 2600); break;
+        case 'refuel': A.refuel(); ui.banner('Plein fait', e.name, 1400); break;
         case 'vehicleWreck': A.pieceBreak(); ui.banner('VÉHICULE HORS D’USAGE', null, 2000); break;
         case 'trade': A.door(true); trade.open(e.id); break;
         case 'trade-done': A.pickup(); ui.banner('Échange conclu', null, 900); break;
@@ -151,6 +152,8 @@ export async function boot() {
         if (groanT <= 0) { groanT = 1.2 + Math.random(); if (sim.zombies.some(z => !z.dead && z.state === 'chase' && Math.hypot(z.x - sim.player.x, z.z - sim.player.z) < 16)) audio.sfx.groan(); }
       }
     }
+    const dv = mode === 'play' && !paused ? sim.driving : null;
+    if (dv && !dv.wrecked && dv.fuel > 0) audio.engine(Math.abs(dv.v) / dv.type.max, true); else audio.engine(0, false);
     if (mode === 'play') { map.update(dt); if (!paused) stats.playSec += dt; }
     if (settings.fps) { fpsN++; fpsT += dt; if (fpsT >= 0.5) { fpsEl.textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; } }
     view.render(frozen ? 0 : dt, mode === 'menu' ? 'menu' : 'play');
