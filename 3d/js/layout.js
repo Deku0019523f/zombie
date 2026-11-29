@@ -206,9 +206,12 @@ export function buildLayout(seed = 1337) {
   scatter('industrial', 4, (x, z) => addCircle('environment/WaterTower', x, z, 1.7), 2.5); scatter('farm', 2, (x, z) => addCircle('environment/WaterTower', x, z, 1.7), 2.5);
 
   // --- arbres (tronc = collision) ---
-  const addTree = (x, z, lo = 0.8, hi = 1.5) => { const s = rnd(lo, hi), col = { x, z, r: 0.35 * s }; trees.push({ x, z, s, col }); colliders.push(col); };
+  // essence (indice dans la liste des arbres détaillés de world.js) : forêt = feuillus + pins, village / campagne = feuillus + automne, industrie / carrière = arbres morts
+  const TSP = { forest: [0, 1, 2, 3, 4, 5, 5, 6, 6], village: [0, 1, 2, 3, 4, 9], farm: [0, 1, 3, 9, 9, 2], industrial: [7, 8, 7, 8, 0], quarry: [7, 8, 8, 7] };
+  const treeV = (zone, x, z) => { const a = TSP[zone] || TSP.forest; return a[Math.floor((Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1) * a.length)]; };
+  const addTree = (x, z, lo = 0.8, hi = 1.5, zone = 'forest') => { const s = rnd(lo, hi), col = { x, z, r: 0.35 * s }; trees.push({ x, z, s, v: treeV(zone, x, z), col }); colliders.push(col); };
   const treeCount = { forest: 520, village: 30, farm: 70, industrial: 28, quarry: 26 };
-  for (const zone of Object.keys(treeCount)) scatter(zone, treeCount[zone], (x, z) => addTree(x, z), 0.7);
+  for (const zone of Object.keys(treeCount)) scatter(zone, treeCount[zone], (x, z) => addTree(x, z, 0.8, 1.5, zone), 0.7);
   // quelques arbres et rochers à portée de la cabane (premiers matériaux)
   const near = (count, rMin, rMax, rad, make) => {
     for (let i = 0, ok = 0; i < 80 && ok < count; i++) {
@@ -268,6 +271,8 @@ export function buildLayout(seed = 1337) {
     for (let k = 0; k < 7; k++) { const a = a0 + k * Math.PI * 2 / 7; if (k === 0) continue; prop('Barricade_Striped', x + Math.sin(a) * 6.5, z + Math.cos(a) * 6.5, a + Math.PI / 2, 0.8); }
     for (let k = 0; k < 3; k++) prop('Oil_Drum', x + nr(-3, 3), z + nr(-3, 3), nr(0, 6), 0.4);
     prop('Crate_Stack', x + 2.5, z - 1.5, nr(0, 6), 0.7); prop('Crate_Stack', x - 2.2, z + 2, nr(0, 6), 0.7); prop('Traffic_Cone_Worn', x + 1, z + 3, 0, 0, 1);
+    for (let k = 0; k < 3; k++) items.push({ model: 'environment/Blood_' + (1 + k) + '.gltf', x: x + nr(-3.5, 3.5), z: z + nr(-3.5, 3.5), yaw: nr(0, 6.28), scale: 1 });
+    spot('camp', x + 2.5, z - 1.5, 0.8, 0.8); spot('camp', x - 2.2, z + 2, 0.8, 0.8);          // caisses du camp : le meilleur butin, mais gardé
     const spots = [[2, 1], [-2, 2], [0, -3], [3, 3], [-3, -1], [1, 4]].map(([dx, dz]) => [x + dx, z + dz]);
     ['gang_melee', 'gang_melee', 'gang_melee', 'gang_gun', 'gang_gun', 'gang_dog'].forEach((t, k) => addNpc(t, spots[k][0], spots[k][1], nr(0, 6.28)));
   };
@@ -278,6 +283,7 @@ export function buildLayout(seed = 1337) {
       const x = sx * t;
       if (!free(x, 0, 3.6, true) || !free(x + sx * 2.2, 4.9, 1, true) || !free(x + sx * 2.2, -4.9, 1, true) || !farFromVeh(x, 0, 6)) continue;
       camps.push({ role: 'police', x, z: 0 });
+      if (free(x - sx * 1.2, 6.6, 0.8, true)) { prop('Crate_Stack', x - sx * 1.2, 6.6, 0, 0.7); spot('post', x - sx * 1.2, 6.6, 0.8, 0.8); }
       for (const s of [-1, 1]) { prop('Barricade_Striped', x, s * 3.1, Math.PI / 2, 0.8); prop('Traffic_Cone_Clean', x - sx * 2.5, s * 1.7, 0); prop('Traffic_Cone_Clean', x - sx * 4.5, s * 2.2, 0); addNpc('police', x + sx * 2.2, s * 4.9, s < 0 ? 0 : Math.PI); }
       break;
     }
@@ -316,11 +322,17 @@ export function buildLayout(seed = 1337) {
     fields.push({ x: p[0], z: p[1], side, crop, plants });
   }
 
+  // plantes décoratives (aucune collision) : cactus en carrière, fleurs et herbes à la campagne, sous-bois en forêt
+  const decor = [];
+  const dscatter = (zone, count, files, lo, hi) => gscatter(zone, count, (x, z) => decor.push({ f: files[Math.floor(gr(0, files.length))], x, z, s: gr(lo, hi), yaw: gr(0, 6.28) }), 0.5);
+  dscatter('quarry', 26, ['Cactus_1', 'Cactus_2', 'Cactus_3', 'CactusFlowers_2'], 0.9, 1.5); dscatter('quarry', 20, ['Grass_Short'], 1, 1.5);
+  dscatter('farm', 45, ['Flowers'], 0.9, 1.3); dscatter('farm', 70, ['Grass', 'Grass_Short'], 1, 1.6); dscatter('village', 26, ['Flowers', 'Grass_Short'], 0.9, 1.3);
+  dscatter('forest', 110, ['Plant_1', 'Plant_2', 'Plant_3'], 0.9, 1.6); dscatter('forest', 70, ['Grass', 'Grass_2'], 1, 1.6);
 
   // --- habillage Cenji / Kenney / usine abandonnée (rng à part) : maisons de banlieue décoratives, mobilier urbain, fouilles ---
   const xrng = makeRng(seed + 9090), xr = (lo, hi) => lo + xrng() * (hi - lo), xpick = (a) => a[Math.floor(xrng() * a.length)];
   const KN = '../nouveau/kenney_city_suburban/', AI = '../nouveau/abandoned_industrial_sampler/GLB/Props/AIK_';
-  const cj = (m, x, z, yaw, r = 0, scale = 1) => { items.push({ model: CJ + m + '.glb', x, z, yaw, scale }); if (r > 0) colliders.push({ x, z, r }); };
+  const cj = (m, x, z, yaw, r = 0, scale = 1) => { items.push({ model: m.includes('/') ? m : CJ + m + '.glb', x, z, yaw, scale }); if (r > 0) colliders.push({ x, z, r }); };
   // bâtiments PSX (grands entrepôts / tour, décor non enterable) en zone industrielle et en carrière : [modèle, largeur x, longueur z]
   const PSX = 'nouveau/psx_buildings/PSX_Buildings.fbx#Building_', PD = { E: [12, 20], D: [15, 15], B: [15, 15], C: [12, 12], A: [12, 12] };
   for (const [zone, list] of [['industrial', ['E', 'D', 'B', 'C']], ['quarry', ['A', 'C']]]) for (const k of list) {
@@ -333,7 +345,8 @@ export function buildLayout(seed = 1337) {
     }
   }
   // maisons de banlieue (non enterables, 2 à 3 fois plus grandes que le modèle d'origine) dans les quartiers du village entre les deux rues
-  const SUB = { 1: [1.3, 0.92], 2: [1.31, 1.41], 3: [1.71, 0.92], 4: [1.29, 0.92], 5: [1.31, 1.31], 6: [1.3, 1.32], 7: [1.3, 0.92], 9: [1.3, 0.92], 12: [1.3, 1.01] };
+  const SUB = { 1: [1.3, 0.92], 2: [1.31, 1.41], 3: [1.71, 0.92], 4: [1.29, 0.92], 5: [1.31, 1.31], 6: [1.3, 1.32], 7: [1.3, 0.92], 9: [1.3, 0.92], 12: [1.3, 1.01],
+    8: [1.74, 1.01], 10: [1.81, 1.4], 11: [1.26, 1.09], 13: [1.35, 0.92], 14: [1.31, 0.92], 15: [0.9, 0.9], 16: [0.92, 0.9], 17: [1.41, 1.11], 18: [1.25, 0.92], 19: [1.2, 0.81], 20: [1.2, 0.81], 21: [0.86, 0.9] };
   const SS = 7;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
     if (xrng() < 0.3) continue;
@@ -345,23 +358,36 @@ export function buildLayout(seed = 1337) {
     // caisse de ravitaillement à côté de la maison : point de fouille
     const cxs = x + Math.cos(yaw) * (hw + 1.2), czs = z - Math.sin(yaw) * (hw + 1.2);
     if (free(cxs, czs, 0.6)) { cj('Crate_Wood', cxs, czs, xr(0, 6), 0.5); spot('house', cxs, czs, 0.5, 0.5); }
+    if (xrng() < 0.6) { const tx = x + (xrng() < 0.5 ? -1 : 1) * (hw + 1.6), tz = z + xr(-hd, hd); if (free(tx, tz, 0.6)) { items.push({ model: KN + (xrng() < 0.5 ? 'tree_large' : 'tree_small') + '.glb', x: tx, z: tz, yaw: xr(0, 6.28), scale: SS }); colliders.push({ x: tx, z: tz, r: 0.45 }); } }
     if (xrng() < 0.5) { const bx = x + xr(-2, 2), bz = z + (hd + 2.2) * (xrng() < 0.5 ? 1 : -1); if (free(bx, bz, 0.5)) cj(xpick(['Bench_Timber_Slat', 'Planter_Decorative', 'Mailbox_Public']), bx, bz, xr(0, 6), 0.5); }
   }
   // mobilier urbain, bennes (fouille), caisses, selon la zone
   const dress = {
-    village:    [['Dumpster_Closed_Detailed', 1.0, 'trash'], ['Dumpster_Open_Detailed', 1.0, 'trash'], ['Bench_Concrete_Modern', 0.7], ['Newspaper_Box', 0.3], ['Vending_Machine_Detailed', 0.5, 'barrel'], ['Bus_Shelter_Compact', 1.0], ['Park_Trash_Bin', 0.3], ['Fire_Hydrant', 0.3], ['Shopping_Cart', 0.4], ['Planter_Street_Large', 0.6]],
-    industrial: [['Generator_Portable', 0.6], ['Cable_Spool', 0.7], ['Dumpster_Closed_Detailed', 1.0, 'trash'], ['Pallet_Wood', 0], ['Utility_Box_Large', 0.5], ['Transformer_Box', 0.7], ['Tool_Chest_Rolling', 0.5, 'barrel'], ['Crate_Plastic', 0.4], ['Rebar_Bundle', 0.5], ['Jackhammer', 0], ['Worklight_Twin_Tripod', 0.3]],
-    farm:       [['Wheelbarrow', 0.5], ['Bucket', 0], ['Picnic_Table', 0.9], ['Crate_Wood', 0.5, 'barrel'], ['Barrel_Wood', 0.4], ['Cardboard_Box_Stack', 0.5], ['Ladder_Folded', 0]],
-    quarry:     [['Generator_Portable', 0.6], ['Cement_Bag_Stack', 0.6], ['Rebar_Bundle', 0.5], ['Worklight_Twin_Tripod', 0.3], ['Sawhorse_Road', 0.5], ['Jackhammer', 0], ['Crate_Wood', 0.5, 'barrel']],
-    forest:     [['Picnic_Table', 0.9], ['Trash_Bag_Pile', 0], ['Crate_Wood', 0.5, 'barrel']],
+    village:    [['Dumpster_Closed_Detailed', 1.0, 'trash'], ['Dumpster_Open_Detailed', 1.0, 'trash'], ['Bench_Concrete_Modern', 0.7], ['Newspaper_Box', 0.3], ['Vending_Machine_Detailed', 0.5, 'barrel'], ['Bus_Shelter_Compact', 1.0], ['Park_Trash_Bin', 0.3], ['Fire_Hydrant', 0.3], ['Shopping_Cart', 0.4], ['Planter_Street_Large', 0.6],
+      ['Streetlight_Heritage', 0.25], ['Streetlight_Modern', 0.25], ['Bench_Heritage', 0.7], ['Bench_Transit', 0.7], ['Bus_Shelter_Detailed', 1.2], ['Newspaper_Stand', 0.4], ['Notice_Board', 0.5], ['Parking_Meter', 0.2], ['Planter_Wall', 0.6], ['Recycling_Bin', 0.4], ['Trash_Bin_Public', 0.35, 'trash'], ['Sign_Bus_Stop', 0.15], ['Sign_Stop', 0.15], ['Sign_No_Entry', 0.15], ['Sign_Parking', 0.15], ['Sign_Yield', 0.15], ['Shop_Sign_Hanging', 0.2], ['Sidewalk_A_Frame', 0.3], ['Menu_Board', 0.3], ['Cafe_Chair', 0.3], ['ATM_Detailed', 0.5, 'barrel'], ['Map_Kiosk_Detailed', 0.5], ['Ticket_Kiosk', 0.5], ['Utility_Pole', 0.25], ['Electrical_Cabinet', 0.5], ['Drinking_Fountain', 0.3], ['Bollard_Round', 0.2], ['Bike_Rack_Loops', 0.3], ['Info_Charging_Terminal', 0.4], ['Public_Bike_Pump', 0.2], ['Loose_Garbage_Pile', 0.6, 'trash'], ['Basket_Cart_Rolling', 0.4], ['Manhole_Cover', 0], ['Storm_Drain', 0], ['Fountain_Public', 1.4], ['Billboard_Small', 0.5], ['Pedestrian_Crossing_Pole', 0.2], ['Traffic_Signal_Pole', 0.25]],
+    industrial: [['Generator_Portable', 0.6], ['Cable_Spool', 0.7], ['Dumpster_Closed_Detailed', 1.0, 'trash'], ['Pallet_Wood', 0], ['Utility_Box_Large', 0.5], ['Transformer_Box', 0.7], ['Tool_Chest_Rolling', 0.5, 'barrel'], ['Crate_Plastic', 0.4], ['Rebar_Bundle', 0.5], ['Jackhammer', 0], ['Worklight_Twin_Tripod', 0.3],
+      ['Barrier_Metal_Crowd', 0.6], ['Road_Divider_Concrete', 0.7], ['Construction_Fence_Gate', 0.9], ['Fence_Portable', 0.8], ['Sawhorse_Pair', 0.5], ['Scaffold_Platform', 1.0], ['Maintenance_Cart', 0.6, 'barrel'], ['Mop_Bucket', 0], ['Caution_Tape_Post', 0.15], ['Traffic_Drum', 0.3], ['Fuse_Box', 0.3], ['Electrical_Cabinet', 0.5], ['Utility_Pole', 0.25], ['Pallet_Broken', 0], ['Loose_Garbage_Pile', 0.6, 'trash'], ['Delivery_Hand_Truck', 0.3], ['Ladder_Step', 0.3], ['CCTV_Pole', 0.2], ['Warning_Sign_Portable', 0.2], ['Sign_Construction', 0.2], ['Barrier_Plastic', 0.5], ['Detour_Sign_Stand', 0.25], ['Announcement_Speaker_Pole', 0.2],
+      ['props/PropaneTank.glb', 0.5, 'barrel'], ['props/Trashcan.glb', 0.4, 'trash'], ['environment/Pipes.gltf', 0.5], ['environment/TrafficBarrier_1.gltf', 0.7], ['environment/TrafficBarrier_2.gltf', 0.7], ['environment/Pallet_Broken.gltf', 0]],
+    farm:       [['Wheelbarrow', 0.5], ['Bucket', 0], ['Picnic_Table', 0.9], ['Crate_Wood', 0.5, 'barrel'], ['Barrel_Wood', 0.4], ['Cardboard_Box_Stack', 0.5], ['Ladder_Folded', 0],
+      ['Broom', 0], ['Delivery_Hand_Truck', 0.3], ['Fence_Portable', 0.8], ['Utility_Pole', 0.25], ['Planter_Wall', 0.6], ['Basket_Cart_Rolling', 0.4], ['Mop_Bucket', 0], ['Loose_Garbage_Pile', 0.6, 'trash'], ['props/Trashcan.glb', 0.4, 'trash']],
+    quarry:     [['Generator_Portable', 0.6], ['Cement_Bag_Stack', 0.6], ['Rebar_Bundle', 0.5], ['Worklight_Twin_Tripod', 0.3], ['Sawhorse_Road', 0.5], ['Jackhammer', 0], ['Crate_Wood', 0.5, 'barrel'],
+      ['Barrier_Plastic', 0.5], ['Traffic_Drum', 0.3], ['Caution_Tape_Post', 0.15], ['Warning_Sign_Portable', 0.2], ['Scaffold_Platform', 1.0], ['Fuse_Box', 0.3], ['Maintenance_Cart', 0.6, 'barrel'], ['Sign_Construction', 0.2], ['Detour_Sign_Stand', 0.25], ['props/PropaneTank.glb', 0.5, 'barrel']],
+    forest:     [['Picnic_Table', 0.9], ['Trash_Bag_Pile', 0], ['Crate_Wood', 0.5, 'barrel'], ['Bench_Heritage', 0.7], ['Bucket', 0], ['Loose_Garbage_Pile', 0.6, 'trash'], ['Sign_Street_Name', 0.15]],
   };
-  const dressCount = { village: 50, industrial: 70, farm: 30, quarry: 30, forest: 12 };
+  const dressCount = { village: 85, industrial: 100, farm: 42, quarry: 42, forest: 16 };
   for (const zone of Object.keys(dress)) gscatterX(zone, dressCount[zone]);
   function gscatterX(zone, count) {
     for (let i = 0, ok = 0; i < count * 8 && ok < count; i++) {
       const x = xr(-H + 8, H - 8), z = xr(-H + 8, H - 8); if (zoneAt(x, z) !== zone || !free(x, z, 1.3, zone === 'village') || (Math.abs(x) < 14 && Math.abs(z) < 14)) continue;   // carrefour central dégagé
       const [m, r, kind] = xpick(dress[zone]); cj(m, x, z, xr(0, 6.28), r); if (kind) spot(kind, x, z, Math.max(0.4, r), Math.max(0.4, r)); ok++;
     }
+  }
+  // immeubles Kenney « sample » (maisons mitoyennes et tours, 17 à 26 m) : quartier d'affaires de la zone industrielle ; [modèle, largeur x, longueur z] (échelle SS)
+  const KM = '../nouveau/kenney_modular_buildings/', KMB = [['building-sample-tower-a', 1.1, 1.25], ['building-sample-tower-b', 1.1, 1.25], ['building-sample-tower-c', 1.1, 1.28], ['building-sample-tower-d', 1.1, 1.1], ['building-sample-house-a', 1.1, 2.0], ['building-sample-house-b', 1.09, 2.2], ['building-sample-house-c', 2.0, 2.2]];
+  for (const [m, bw, bd] of KMB) for (let i = 0; i < 400; i++) {
+    const x = xr(-H + 20, H - 20), z = xr(-H + 20, H - 20), yaw = Math.floor(xr(0, 4)) * Math.PI / 2, q = Math.round(yaw / (Math.PI / 2)) % 2 !== 0, hw = (q ? bd : bw) * SS / 2, hd = (q ? bw : bd) * SS / 2;
+    if (zoneAt(x, z) !== 'industrial' || Math.abs(x) < 24 || Math.abs(z) < 24 || !free(x, z, Math.hypot(hw, hd) + 1) || camps.some(c => Math.hypot(c.x - x, c.z - z) < 30)) continue;
+    items.push({ model: KM + m + '.glb', x, z, yaw, scale: SS }); colliders.push({ x, z, hw: hw - 0.2, hd: hd - 0.2, h: 14 }); break;
   }
   // usine abandonnée : accessoires du pack industriel dans la zone industrielle et la carrière
   const aik = [['LG_Transformer', 0.8], ['LG_IBC', 0.7], ['LG_DrillPress', 0.6], ['LG_Duct_Fallen', 0.8], ['MD_Anvil', 0.4], ['MD_Bench_Locker', 0.8], ['MD_Drum_200L', 0.4], ['MD_Tarp_Heap', 0.6], ['MD_Tyre_Truck', 0.4], ['SM_CableSpool_Small', 0], ['SM_GlassShards', 0]];
@@ -376,10 +402,11 @@ export function buildLayout(seed = 1337) {
   for (let c = 0, tries = 0; c < 5 && tries < 400; tries++) {
     const x = xr(-H + 20, H - 20), z = xr(-H + 20, H - 20); if (zoneAt(x, z) !== 'forest' || !free(x, z, 4) || Math.hypot(x - cx, z - cz) < 35) continue;
     c++; const yw = xr(0, 6.28), fx = Math.sin(yw), fz = Math.cos(yw);
+    items.push({ model: 'props/Tent.glb', x: x + fz * 4.6 + fx * 0.8, z: z - fx * 4.6 + fz * 0.8, yaw: yw + 1.2, scale: 0.14 }); colliders.push({ x: x + fz * 4.6 + fx * 0.8, z: z - fx * 4.6 + fz * 0.8, r: 1.4 });
     wp('PROP_09_CampfireRingSnowy', x, z, yw, 0.9); wp('PROP_11_FirewoodStackSnowy', x + fx * 2.4, z + fz * 2.4, yw, 0.7); spot('trash', x + fx * 2.4, z + fz * 2.4, 0.7, 0.7);
     wp('PROP_08_WinterBench', x - fz * 2.2, z + fx * 2.2, yw + Math.PI / 2, 0.8); wp('PROP_10_LanternPost', x + fz * 2.2, z - fx * 2.2, 0, 0.3); wp('PROP_04_WinterSignpost', x - fx * 3.4, z - fz * 3.4, yw, 0.3);
   }
 
   const models = new Set([...items.map(i => i.model), ...grass.map(g => g.model), ...vehicles.map(v => v.model)]);
-  return { half: H, items, houses, colliders, trees, ringTrees, rocks, lootSpots, cabin, spawn, grass, vehicles, npcs, camps, bushes, stumps, fields, models: [...models], houseModels: planModels(), isFree: free, onRoad, rng, zoneAt };
+  return { half: H, items, houses, colliders, trees, ringTrees, rocks, lootSpots, cabin, spawn, grass, vehicles, npcs, camps, bushes, stumps, fields, decor, models: [...models], houseModels: planModels(), isFree: free, onRoad, rng, zoneAt };
 }

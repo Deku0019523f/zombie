@@ -188,10 +188,11 @@ export function buildWorld(scene, layout) {
   for (let v = 0; v < 3; v++) scatter(['Bush_1.fbx', 'Bush_2.fbx', 'BushBerries_1.fbx'][v], layout.bushes.filter(b => b.v === v), (_, e) => put(e.x, e.z, e.s, e.yaw));
   scatter('TreeStump_Moss.fbx', layout.stumps.filter(s => s.moss), (_, e) => put(e.x, e.z, e.s, e.yaw));
   scatter('TreeStump.fbx', layout.stumps.filter(s => !s.moss), (_, e) => put(e.x, e.z, e.s, e.yaw));
+  for (const f of new Set((layout.decor || []).map(e => e.f))) scatter(f + '.fbx', layout.decor.filter(e => e.f === f), (_, e) => put(e.x, e.z, e.s, e.yaw));
   for (const crop of ['wheat', 'corn']) scatter(crop === 'wheat' ? 'Wheat.fbx' : 'Corn_1.fbx', layout.fields.filter(f => f.crop === crop).flatMap(f => f.plants), (_, e) => put(e.x, e.z, e.s, e.yaw));
 
   // --- arbres détaillés autour du joueur : les arbres bon marché proches sont remplacés par de vrais modèles (pool réutilisé) ---
-  const treeFiles = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'BirchTree_1', 'BirchTree_2'].map(n => Q + n + '.fbx');
+  const treeFiles = ['CommonTree_1', 'CommonTree_2', 'CommonTree_3', 'BirchTree_1', 'BirchTree_2', 'PineTree_1', 'PineTree_2', 'CommonTree_Dead_1', 'BirchTree_Dead_1', 'CommonTree_Autumn_1'].map(n => Q + n + '.fbx');
   const treeParts = treeFiles.map(f => parts(f));
   const POOL = 36, NEAR = 34, hidden = new Set(), felledSet = new Set();
   const pool = treeParts.some(p => p.length) ? treeParts.map(ps => ps.map(p => ({ im: new THREE.InstancedMesh(p.geometry, p.material, POOL), p }))) : null;
@@ -205,7 +206,7 @@ export function buildWorld(scene, layout) {
     for (const i of hidden) if (!want.has(i)) { hidden.delete(i); restoreTree(i); }
     const cnt = pool.map(() => 0);
     for (const [, i] of cand) {
-      const t = all[i], v = i % pool.length; if (!pool[v].length) continue;
+      const t = all[i], v = t.v !== undefined ? t.v : i % 5; if (!pool[v] || !pool[v].length) continue;
       if (!hidden.has(i)) { hidden.add(i); d.position.set(t.x, 0, t.z); d.rotation.set(0, i * 1.7, 0); d.scale.setScalar(0.0001); d.updateMatrix(); trunks.setMatrixAt(i, d.matrix); canopies.setMatrixAt(i, d.matrix); trunks.instanceMatrix.needsUpdate = canopies.instanceMatrix.needsUpdate = true; }
       put(t.x, t.z, t.s * 0.95, i * 1.7); d.updateMatrix(); pool[v].forEach(o => o.im.setMatrixAt(cnt[v], d.matrix)); cnt[v]++;
     }
