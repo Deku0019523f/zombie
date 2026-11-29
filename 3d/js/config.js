@@ -105,6 +105,7 @@ export const ITEMS = {
   match:   { name: 'Allumette', stack: 5, desc: 'Une allumette allume un feu de camp.' },
   ammo:    { name: 'Munitions',  desc: 'Pour les armes à feu. Ne prennent pas de place.' },
   backpack:{ name: 'Sac à dos', desc: 'Passe les emplacements de 8 à 20.' },
+  fuel:    { name: 'Jerrican', stack: 1, desc: 'Remplit à moitié le réservoir d’un véhicule proche ou conduit.', use: 'Faire le plein' },
 };
 
 // Pièces constructibles. Une pierre dure 3 fois plus longtemps que le bois (demande d'Alec).
@@ -123,11 +124,27 @@ export const LOOT = {
   cabin:     { rolls: [['food', 1, 1, 1], ['bandage', 1, 1, 1], ['match', 2, 3, 1]] },
   tools:     { rolls: [['pick', 1, 1, 1]] },
   house:     { rolls: [['food', 1, 2, 0.65], ['water', 1, 2, 0.6], ['bandage', 1, 1, 0.4], ['wood', 1, 2, 0.3], ['match', 1, 2, 0.3], ['ammo', 3, 6, 0.1], ['bat', 1, 1, 0.07], ['axe', 1, 1, 0.07], ['pistol', 1, 1, 0.05], ['guitar', 1, 1, 0.05], ['club', 1, 1, 0.04], ['spear', 1, 1, 0.04], ['backpack', 1, 1, 0.06]] },
-  container: { rolls: [['food', 1, 2, 0.5], ['water', 1, 2, 0.5], ['bandage', 1, 2, 0.5], ['match', 1, 2, 0.25], ['ammo', 4, 8, 0.3], ['axe', 1, 1, 0.12], ['pistol', 1, 1, 0.12], ['shotgun', 1, 1, 0.04], ['club', 1, 1, 0.06], ['spear', 1, 1, 0.06], ['backpack', 1, 1, 0.12]] },
-  car:       { rolls: [['water', 1, 1, 0.3], ['bandage', 1, 1, 0.25], ['ammo', 2, 5, 0.25], ['wood', 1, 1, 0.2], ['match', 1, 1, 0.15], ['backpack', 1, 1, 0.08]] },
-  barrel:    { rolls: [['water', 1, 1, 0.35], ['wood', 1, 2, 0.4]] },
+  container: { rolls: [['food', 1, 2, 0.5], ['water', 1, 2, 0.5], ['bandage', 1, 2, 0.5], ['match', 1, 2, 0.25], ['ammo', 4, 8, 0.3], ['axe', 1, 1, 0.12], ['pistol', 1, 1, 0.12], ['shotgun', 1, 1, 0.04], ['smg', 1, 1, 0.02], ['rifle', 1, 1, 0.012], ['club', 1, 1, 0.06], ['spear', 1, 1, 0.06], ['fuel', 1, 1, 0.15], ['backpack', 1, 1, 0.12]] },
+  car:       { rolls: [['water', 1, 1, 0.3], ['bandage', 1, 1, 0.25], ['ammo', 2, 5, 0.25], ['wood', 1, 1, 0.2], ['match', 1, 1, 0.15], ['fuel', 1, 1, 0.3], ['backpack', 1, 1, 0.08]] },
+  camp:      { rolls: [['ammo', 8, 16, 0.9], ['bandage', 1, 2, 0.6], ['food', 1, 2, 0.45], ['water', 1, 1, 0.4], ['pistol', 1, 1, 0.25], ['shotgun', 1, 1, 0.14], ['smg', 1, 1, 0.07], ['rifle', 1, 1, 0.04], ['fuel', 1, 1, 0.3], ['backpack', 1, 1, 0.25]] },
+  post:      { rolls: [['ammo', 6, 12, 0.8], ['bandage', 1, 2, 0.7], ['water', 1, 1, 0.5], ['pistol', 1, 1, 0.3], ['shotgun', 1, 1, 0.08]] },
+  barrel:    { rolls: [['water', 1, 1, 0.35], ['wood', 1, 2, 0.4], ['fuel', 1, 1, 0.12]] },
   trash:     { rolls: [['food', 1, 1, 0.3], ['bandage', 1, 1, 0.12], ['wood', 1, 1, 0.25], ['match', 1, 1, 0.1]] },
 };
+
+// Rareté par zone (multiplicateur de chance, 1 par défaut) : chaque quart de la carte a son rôle.
+//   village : vivres et soins ; forêt : bois et allumettes ; industrie : munitions, armes lourdes, carburant ;
+//   campagne : vivres, eau, carburant ; carrière : munitions et armes simples.
+// Les armes et munitions deviennent aussi plus fréquentes en s'éloignant de la cabane (LOOT_FAR : de ×0,6 près de la cabane à ×1,6 aux confins).
+export const ZONE_LOOT = {
+  village:    { food: 1.25, water: 1.2, bandage: 1.25, backpack: 1.3, ammo: 0.7, fuel: 0.5, shotgun: 0.4, smg: 0.2, rifle: 0.2 },
+  forest:     { wood: 1.5, match: 1.5, food: 0.8, water: 1.1, ammo: 0.5, fuel: 0.4, pistol: 0.6, shotgun: 0.4, smg: 0.2, rifle: 0.2 },
+  industrial: { ammo: 1.5, fuel: 2.2, pistol: 1.4, shotgun: 2.5, smg: 3, rifle: 3, food: 0.6, water: 0.6, bandage: 0.8, wood: 0.6 },
+  farm:       { food: 1.6, water: 1.5, wood: 1.2, fuel: 1.3, bandage: 0.8, ammo: 0.8, shotgun: 0.7, smg: 0.3, rifle: 0.5 },
+  quarry:     { ammo: 1.3, pistol: 1.2, shotgun: 1.0, rifle: 1.5, club: 1.5, spear: 1.5, axe: 1.5, food: 0.6, water: 0.7, fuel: 1.1 },
+};
+export const LOOT_GUN = new Set(['ammo', 'pistol', 'shotgun', 'smg', 'rifle']);
+export const LOOT_FAR = { min: 0.6, max: 1.6, dist: 260 };
 
 export const PICKUP = {
   radius: 1.4,

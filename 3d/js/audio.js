@@ -14,6 +14,24 @@ export function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 :
 export function setVolume(v) { vol = Math.min(1, Math.max(0, v)); if (master && !muted) master.gain.value = 0.55 * vol; }
 export const isMuted = () => muted;
 
+// Moteur de véhicule : deux oscillateurs graves filtrés, la hauteur suit la vitesse (ratio 0..1) avec de petits « rapports de boîte ».
+let eng = null;
+export function engine(ratio, on) {
+  if (!ctx) return;
+  if (!on) {
+    if (eng) { const e = eng; eng = null; e.g.gain.setTargetAtTime(0, ctx.currentTime, 0.07); setTimeout(() => { try { e.a.stop(); e.b.stop(); } catch { /* déjà arrêtés */ } }, 500); }
+    return;
+  }
+  if (!eng) {
+    const a = ctx.createOscillator(), b = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    a.type = 'sawtooth'; b.type = 'square'; f.type = 'lowpass'; f.Q.value = 2; g.gain.value = 0;
+    a.connect(f); b.connect(f); f.connect(g); g.connect(master); a.start(); b.start(); eng = { a, b, f, g };
+  }
+  const t = ctx.currentTime, r = Math.min(1, Math.max(0, ratio)), gear = (r * 3) % 1, fr = 42 + r * 85 + gear * 16;
+  eng.a.frequency.setTargetAtTime(fr, t, 0.08); eng.b.frequency.setTargetAtTime(fr * 0.5, t, 0.08);
+  eng.f.frequency.setTargetAtTime(240 + r * 650, t, 0.1); eng.g.gain.setTargetAtTime(0.09 + 0.1 * r, t, 0.1);
+}
+
 function tone(freq, dur, { type = 'sine', vol = 0.3, slide = 0, delay = 0 } = {}) {
   if (!ctx || muted) return;
   const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
@@ -60,6 +78,8 @@ export const sfx = {
   pickup() { tone(660, 0.08, { type: 'triangle', vol: 0.25 }); tone(990, 0.12, { type: 'triangle', vol: 0.25, delay: 0.08 }); },
   wave() { tone(180, 0.5, { type: 'sawtooth', vol: 0.25, slide: -60 }); tone(120, 0.7, { type: 'sawtooth', vol: 0.25, slide: -40, delay: 0.3 }); },
   clear() { tone(520, 0.12, { type: 'triangle', vol: 0.25 }); tone(780, 0.12, { type: 'triangle', vol: 0.25, delay: 0.12 }); tone(1040, 0.2, { type: 'triangle', vol: 0.25, delay: 0.24 }); },
+  refuel() { noise(0.5, 900, { vol: 0.35, type: 'bandpass' }); tone(220, 0.35, { type: 'triangle', vol: 0.15, slide: 140 }); tone(330, 0.12, { type: 'sine', vol: 0.15, delay: 0.5 }); },
+  stall() { tone(120, 0.5, { type: 'sawtooth', vol: 0.25, slide: -80 }); noise(0.3, 500, { vol: 0.25 }); },
   death() { tone(200, 1.2, { type: 'sawtooth', vol: 0.35, slide: -170 }); },
   groan() {
     if (!ctx || muted) return; const n = performance.now(); if (n - lastGroan < 900) return; lastGroan = n;

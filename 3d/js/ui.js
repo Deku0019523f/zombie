@@ -44,6 +44,8 @@ export const ui = {
     $('barHp').classList.toggle('low', P.hp < 30);
     setText('hudHp', String(Math.ceil(P.hp)));
     show('bleed', !!P.bleed);
+    const dv = sim.driving; show('fuelBox', !!dv);
+    if (dv) { setW('barFuel', 100 * dv.fuel / dv.type.tank); $('barFuel').classList.toggle('low', dv.fuel < dv.type.tank * 0.2); setText('fuelTxt', dv.type.name + ' · ' + Math.round(Math.abs(dv.v) * 3.6) + ' km/h'); }
     const inv = sim.inv;
     // emplacements utilisés / disponibles, bois, pierre, allumettes, munitions (les munitions ne prennent pas de place)
     const res = `<span>${ico('backpack')}${sim.slotsUsed()}/${sim.slotsMax()}</span><span>${ico('wood')}${inv.wood || 0}</span><span>${ico('stone')}${inv.stone || 0}</span><span>${ico('match')}${inv.match || 0}</span><span>${ico('ammo')}${inv.ammo || 0}</span>`;

@@ -3,7 +3,7 @@
 const U = '../assets/ui/', BE = U + 'bunker-exodus/icons-64/BE_ITEM_', SV = U + 'survival/icon/', IC = U + 'icons/';
 export const ICON = {
   // objets
-  wood: IC + 'wood.svg', stone: IC + 'stone.svg', match: IC + 'flame.svg', backpack: IC + 'backpack.svg',
+  wood: IC + 'wood.svg', stone: IC + 'stone.svg', match: IC + 'flame.svg', fuel: IC + 'fuel.svg', backpack: IC + 'backpack.svg',
   food: BE + 'CannedFood_Used_Common_64.png', water: BE + 'WaterCanister_Used_Common_64.png',
   bandage: SV + 'first_aid.png', ammo: SV + 'bullet.png',
   // armes
