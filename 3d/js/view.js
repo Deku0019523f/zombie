@@ -32,6 +32,7 @@ class Actor {
   update(dt) { this.mixer.update(dt); }
 }
 
+const PIECE_MODEL = { wall: 'village/Prop_WoodenFence_Single.gltf', stone: 'village/Wall_UnevenBrick_Straight.gltf', window: 'village/Wall_Plaster_Window_Wide_Flat.gltf', door: 'village/Door_1_Flat.gltf' };
 export class View {
   constructor(canvas, sim) {
     this.sim = sim;
@@ -247,8 +248,7 @@ export class View {
       const inst = instance('village/Door_1_Flat.gltf') || placeholder(0x7a5230, 2.2, 0.3);
       const pivot = new THREE.Group(); pivot.add(this.fit(inst.object, 1.9, 2.2)); g.add(pivot); g.userData.pivot = pivot;
     } else {
-      const name = pc.kind === 'stone' ? 'village/Wall_UnevenBrick_Straight.gltf' : 'village/Prop_WoodenFence_Single.gltf';
-      const inst = instance(name) || placeholder(pc.kind === 'stone' ? 0x888888 : 0x8a5a2b, 2.2, 0.3);
+      const inst = instance(PIECE_MODEL[pc.kind]) || placeholder(pc.kind === 'stone' ? 0x888888 : 0x8a5a2b, 2.2, 0.3);
       g.add(this.fit(inst.object, 2.0, PIECES[pc.kind].h));
     }
     g.position.set(pc.x, 0, pc.z); g.rotation.y = (pc.kind === 'fire' || pc.kind === 'trap') ? 0 : pc.yaw;
@@ -258,13 +258,21 @@ export class View {
     if (!gh) { if (this.ghost) this.ghost.visible = false; return; }
     if (!this.ghost || this.ghost.userData.kind !== gh.kind) {
       if (this.ghost) this.scene.remove(this.ghost);
-      const D = PIECES[gh.kind], dot = gh.kind === 'fire' || gh.kind === 'trap';
-      const m = new THREE.Mesh(dot ? new THREE.CylinderGeometry(0.45, 0.45, gh.kind === 'trap' ? 0.2 : 0.5, 14).translate(0, gh.kind === 'trap' ? 0.1 : 0.25, 0) : new THREE.BoxGeometry(2, D.h, 0.3).translate(0, D.h / 2, 0),
-        new THREE.MeshBasicMaterial({ color: 0x44ff66, transparent: true, opacity: 0.45, depthWrite: false }));
-      m.userData.kind = gh.kind; this.scene.add(m); this.ghost = m;
+      const D = PIECES[gh.kind], mat = new THREE.MeshBasicMaterial({ color: 0x44ff66, transparent: true, opacity: 0.5, depthWrite: false });
+      let m;
+      if (gh.kind === 'fire' || gh.kind === 'trap') {
+        const inst = instance(gh.kind === 'fire' ? 'props/Bonfire.glb' : 'props/BearTrap_Open.glb') || placeholder(0xffffff, 0.4, 0.45);
+        inst.object.scale.setScalar(gh.kind === 'fire' ? 0.45 : 0.27); m = new THREE.Group(); m.add(inst.object);
+      } else {
+        const inst = instance(PIECE_MODEL[gh.kind]) || placeholder(0xffffff, D.h, 0.3);
+        const wrap = this.fit(inst.object, 2.0, D.h);
+        if (gh.kind === 'door') { m = new THREE.Group(); m.add(wrap); } else m = wrap;
+      }
+      m.traverse(o => { if (o.isMesh) { o.material = mat; o.renderOrder = 5; } });
+      m.userData.kind = gh.kind; m.userData.mat = mat; this.scene.add(m); this.ghost = m;
     }
     const m = this.ghost; m.visible = true; m.position.set(gh.x, 0, gh.z); m.rotation.y = gh.yaw;
-    m.material.color.setHex(gh.ok ? 0x44ff66 : 0xff4444);
+    m.userData.mat.color.setHex(gh.ok ? 0x44ff66 : 0xff4444);
   }
 
   // ---------------------------------------------------------------- événements → effets visuels
