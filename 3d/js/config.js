@@ -113,11 +113,12 @@ export const ITEMS = {
 export const PIECES = {
   wall:  { name: 'Mur en bois',   cost: { wood: 2 },  hp: 120, h: 2.4 },
   stone: { name: 'Mur en pierre', cost: { stone: 3 }, hp: 360, h: 2.4 },
+  window:{ name: 'Fenêtre',      cost: { wood: 3 },  hp: 90,  h: 2.4 },
   door:  { name: 'Porte',         cost: { wood: 3 },  hp: 90,  h: 2.2 },
   fire:  { name: 'Feu de camp',   cost: { wood: 3, match: 1 }, hp: 40, h: 0.6 },
   trap:  { name: 'Piège à ours',  cost: { wood: 2, stone: 2 }, hp: 3, h: 0.3 },     // hp = nombre de déclenchements avant de casser
 };
-export const PIECE_ORDER = ['wall', 'stone', 'door', 'fire', 'trap'];
+export const PIECE_ORDER = ['wall', 'stone', 'window', 'door', 'fire', 'trap'];
 
 // Tables de butin : [objet, min, max, chance]. Un objet qui est une arme (WEAPONS) donne l'arme.
 export const LOOT = {
