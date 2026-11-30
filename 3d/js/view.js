@@ -246,7 +246,7 @@ export class View {
       inst.object.scale.setScalar(0.27); g.add(inst.object);
     } else if (pc.kind === 'door') {
       const inst = instance('village/Door_1_Flat.gltf') || placeholder(0x7a5230, 2.2, 0.3);
-      const pivot = new THREE.Group(); pivot.add(this.fit(inst.object, 1.9, 2.2)); g.add(pivot); g.userData.pivot = pivot;
+      const pivot = new THREE.Group(), leaf = this.fit(inst.object, 1.9, 2.2); leaf.position.x = 0.95; pivot.add(leaf); pivot.position.x = -0.95; g.add(pivot); g.userData.pivot = pivot;   // charnière sur le bord : la porte pivote comme une vraie porte
     } else {
       const inst = instance(PIECE_MODEL[pc.kind]) || placeholder(pc.kind === 'stone' ? 0x888888 : 0x8a5a2b, 2.2, 0.3);
       g.add(this.fit(inst.object, 2.0, PIECES[pc.kind].h));
@@ -329,7 +329,7 @@ export class View {
     for (const pc of sim.pieces) {
       cs.add(pc.id); let g = this.piecev.get(pc.id);
       if (!g) { g = this.makePiece(pc); this.piecev.set(pc.id, g); }
-      if (g.userData.pivot) g.userData.pivot.rotation.y += ((pc.open ? -1.45 : 0) - g.userData.pivot.rotation.y) * Math.min(1, dt * 9);
+      if (g.userData.pivot) g.userData.pivot.rotation.y += ((pc.open ? 1.45 : 0) - g.userData.pivot.rotation.y) * Math.min(1, dt * 9);
       if (g.userData.light) g.userData.light.intensity = 2.0 + Math.sin(this.t * 13 + pc.x) * 0.35 + Math.sin(this.t * 7.3) * 0.2;
     }
     for (const [id, g] of this.piecev) if (!cs.has(id)) { this.scene.remove(g); this.piecev.delete(id); }
