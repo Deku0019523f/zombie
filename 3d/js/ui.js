@@ -1,7 +1,7 @@
 // Interface (HUD, écrans) : lit l'état de la simulation, n'écrit jamais dedans.
 import { WEAPONS, PLAYER, PIECES, PIECE_ORDER } from './config.js';
 import { ico, ICON } from './icons.js';
-const NAMES = { wall: 'Mur en bois', stone: 'Mur en pierre', door: 'Porte', fire: 'Feu de camp', trap: 'Piège à ours' };
+const NAMES = { wall: 'Mur en bois', stone: 'Mur en pierre', window: 'Fenêtre', door: 'Porte', fire: 'Feu de camp', trap: 'Piège à ours' };
 const RES = { wood: 'bois', stone: 'pierre', match: 'allumette' };
 
 const $ = (id) => document.getElementById(id);
