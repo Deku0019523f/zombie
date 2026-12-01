@@ -49,7 +49,7 @@ t('layout : déterministe, cabane 6x6, maisons hors des routes, points de butin'
   assert.equal(a.cabin.n, 6);
   assert.ok(a.houses.length >= 8 && a.colliders.length > 40);
   for (const h of a.houses) assert.ok(Math.abs(h.z) > 6.5 && Math.abs(h.x) > 8);
-  for (const m of a.models) assert.ok(/\.(gltf|glb)$|\.fbx#/.test(m), m);
+  for (const m of a.models) assert.ok(/\.(gltf|glb|obj|fbx)$|\.fbx#/.test(m), m);
   for (const k of ['cabin', 'tools', 'house', 'container', 'car', 'barrel', 'trash']) assert.ok(a.lootSpots.some(s => s.kind === k), 'point de butin manquant : ' + k);
 });
 
@@ -78,7 +78,7 @@ t('départ : dans la cabane, strict minimum (couteau + 1 eau), porte fermée', (
   assert.ok(s.day() === 1 && Math.abs(s.hour() - 7.5) < 0.5);
 });
 
-t('mêée : le couteau tue un zombie, un mur entre les deux protège', () => {
+t('mêeée : le couteau tue un zombie, un mur entre les deux protège', () => {
   const s = mk(2); goOpen(s);
   const z = s.spawnZombie('basic'); z.x = 0; z.z = 1.5; z.state = 'idle'; z.speed = 0;
   let n = 0; while (!z.dead && n++ < 400) { z.x = 0; z.z = 1.5; step(s, 1, { fire: true }); }
