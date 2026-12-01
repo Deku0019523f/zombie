@@ -110,7 +110,7 @@ export function buildWorld(scene, layout) {
     for (const it of b.items) place(it.model, it.x, it.z, it.yaw, it.scale || 1, 0, root);
     for (const g of b.grass) place(g.model, g.x, g.z, g.yaw, g.scale, 0, root);
     for (const h of b.houses) {                                         // maisons bâties avec les modules Parts (voir housebuild.js), tournées de h.yaw autour de leur centre
-      const g = buildHouseMesh(h.plan), pivot = new THREE.Group();
+      const g = buildHouseMesh(h.plan, h.props), pivot = new THREE.Group();
       g.position.set(-h.plan.W / 2, 0, -h.plan.D / 2); pivot.add(g); pivot.rotation.y = h.yaw; pivot.position.set(h.x, 0, h.z); root.add(pivot);
     }
     const out = batch(root); scene.add(out); loaded.set(k, out);
