@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { MODELS } from './config.js';
 
@@ -24,8 +26,9 @@ function houseMat(m) {
 }
 async function loadFbx(n) {
   const o = await fbxLoader.loadAsync(MODELS + '../' + encodeURI(n));
-  o.scale.multiplyScalar(0.01); o.updateMatrixWorld(true);
-  if (!n.startsWith('nouveau/')) o.traverse(m => { if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(houseMat) : houseMat(m.material); });   // packs « nouveau » : on garde leurs propres matériaux
+  const hh = n.includes('household_fbx');                      // meubles « household » : exportés dans une autre unité (échelle 0,0018) et avec leurs propres couleurs
+  o.scale.multiplyScalar(hh ? 0.0018 : 0.01); o.updateMatrixWorld(true);
+  if (!n.startsWith('nouveau/') && !hh) o.traverse(m => { if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(houseMat) : houseMat(m.material); });   // packs « nouveau » : on garde leurs propres matériaux
   if (n.includes('/Parts/')) return { scene: o, animations: [] };     // modules de maison : l'origine (coin du module) est conservée, housebuild.js les assemble
   const b = new THREE.Box3().setFromObject(o);
   o.position.x -= (b.min.x + b.max.x) / 2; o.position.z -= (b.min.z + b.max.z) / 2; o.position.y -= b.min.y;
@@ -33,6 +36,23 @@ async function loadFbx(n) {
   return { scene: w, animations: [] };
 }
 
+// Terrain modulaire (nouveau/modular_terrain, format OBJ + un seul fichier de matériaux) : couleurs lues dans le .mtl, pièce centrée en x/z et posée sur y = 0.
+let objMats = null;
+async function loadObj(n) {
+  if (!objMats) {
+    objMats = new MTLLoader().setPath(MODELS + '../nouveau/modular_terrain/').loadAsync('Materials_Modular_Terrain.mtl').then(m => { m.preload(); return m; });
+  }
+  const o = await new OBJLoader().setMaterials(await objMats).loadAsync(MODELS + '../' + encodeURI(n));
+  o.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(o);
+  o.position.x -= (b.min.x + b.max.x) / 2; o.position.z -= (b.min.z + b.max.z) / 2; o.position.y -= b.min.y;
+  const w = new THREE.Group(); w.add(o);
+  return { scene: w, animations: [] };
+}
+
+// Pack d'armes de mêlée (assets/sources/melee_weapons) : UN seul FBX de 28 armes (cm, longueur sur l'axe y) + sa couleur de base.
+// Un nom « fichier.fbx#War_Pick » désigne une seule arme du pack : on la détache, on cuit sa position dans sa géométrie.
+let packP = null, packTex = null;
 // Bâtiments PSX (nouveau/psx_buildings) : un FBX de 5 bâtiments (cm) ; « fichier.fbx#Building_E » en détache un, posé sur y = 0 et centré.
 const psxP = new Map();
 async function loadPsx(file, part) {
@@ -45,10 +65,6 @@ async function loadPsx(file, part) {
   const w = new THREE.Group(); w.add(new THREE.Mesh(g, src.material));
   return { scene: w, animations: [] };
 }
-
-// Pack d'armes de mêlée (assets/sources/melee_weapons) : UN seul FBX de 28 armes (cm, longueur sur l'axe y) + sa couleur de base.
-// Un nom « fichier.fbx#War_Pick » désigne une seule arme du pack : on la détache, on cuit sa position dans sa géométrie.
-let packP = null, packTex = null;
 async function loadPart(n) {
   const [file, part] = n.split('#');
   if (file.startsWith('nouveau/psx_buildings')) return loadPsx(file, part);
@@ -104,7 +120,7 @@ export async function loadAll(names, onProgress) {
     while (i < queue.length) {
       const n = queue[i++];
       try {
-        const g = n.includes('#') ? await loadPart(n) : (n.startsWith('sources/') || (n.startsWith('nouveau/') && n.endsWith('.fbx'))) ? await loadFbx(n) : await loader.loadAsync(MODELS + n);
+        const g = n.includes('#') ? await loadPart(n) : n.endsWith('.obj') ? await loadObj(n) : (n.startsWith('sources/') || (n.startsWith('nouveau/') && n.endsWith('.fbx'))) ? await loadFbx(n) : await loader.loadAsync(MODELS + n);
         g.scene.traverse(o => {
           if (!o.isMesh) return;
           const f = n.startsWith('interiors/') ? paletteMat : share;
@@ -116,7 +132,7 @@ export async function loadAll(names, onProgress) {
       done++; if (onProgress) onProgress(done / total, n);
     }
   }
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
   return failed;
 }
 

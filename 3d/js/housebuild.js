@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { instance } from './assets.js';
 import { WIDTH } from './housePlans.js';
 
+const HH_YAW = 0;    // orientation des meubles household (ils regardent -z dans le fichier d'origine)
 const PARTS = 'sources/medieval_houses/Parts/';
 const part = (n) => { const i = instance(PARTS + n + '_1.fbx'); return i && i.object; };
 const put = (parent, obj, x, y, z, yaw = 0) => { if (!obj) return null; obj.position.set(x, y, z); obj.rotation.y = yaw; parent.add(obj); return obj; };
@@ -32,7 +33,7 @@ function splitDoor(name) {
 }
 const withGeo = (name, geom) => { const o = part(name); o.traverse(m => { if (m.isMesh) m.geometry = geom; }); return o; };
 
-export function buildHouseMesh(plan) {
+export function buildHouseMesh(plan, props = plan.props) {
   const { W, D } = plan, root = new THREE.Group();
   const S = { front: [(u) => [u, D, 0]], right: [(u) => [W, D - u, Math.PI / 2]], back: [(u) => [W - u, 0, Math.PI]], left: [(u) => [0, u, -Math.PI / 2]] };
   plan.floors.forEach((f, k) => {
@@ -56,7 +57,7 @@ export function buildHouseMesh(plan) {
   const tile = (x, y, z, flip) => { const i = instance('village/Floor_WoodDark.gltf'); if (!i) return; const o = i.object; o.scale.setScalar(0.5); o.position.set(x, y, z); if (flip) o.rotation.x = Math.PI; root.add(o); };
   for (let k = 0; k < plan.floors.length; k++) for (let i = 0; i < W; i++) for (let j = 0; j < D; j++) { tile(i + 0.5, 3 * k + 0.03, j + 0.5, false); tile(i + 0.5, 3 * k + 2.92, j + 0.5, true); }
   roofOf(plan, top, root);
-  for (const [m, x, z, yaw] of plan.props) { const i = instance('interiors/' + m + '.glb'); if (i) put(root, i.object, x, 0.03, z, yaw); }
+  for (const [m, x, z, yaw, , , y] of props) { const i = instance(m.includes('.') ? m : 'interiors/' + m + '.glb'); if (i) put(root, i.object, x, 0.03 + (y || 0), z, yaw + (m.includes('household') ? HH_YAW : 0)); }
   const cr = instance('village/Prop_Crate.gltf'); if (cr) { cr.object.scale.setScalar(0.55); put(root, cr.object, plan.loot[0], 0.03, plan.loot[1], 0.4); }
   if (plan.chimney) { const c = instance('village/Prop_Chimney.gltf'); if (c) put(root, c.object, plan.chimney[0], top + D / 2 - 1.2, plan.chimney[1], 0); }
   return root;
