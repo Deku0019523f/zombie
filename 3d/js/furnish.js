@@ -38,6 +38,8 @@ export function furnishHouse(plan, base, doorLocalX, k, rng) {
   occ.push(rect(plan.loot[0], plan.loot[1], 0.55, 0.55));                       // coffre de fouille
   occ.push(rect(doorLocalX, D - 1.2, 1.0, 1.25));                              // devant la porte
   occ.push(rect(doorLocalX, D - 2.6, 0.55, 0.6));                              // couloir d'entrée
+  { const ax = doorLocalX, az = D - 1.2, bx = plan.loot[0], bz = plan.loot[1], len = Math.hypot(bx - ax, bz - az), n = Math.ceil(len / 0.5);       // couloir libre porte -> coffre (largeur ~1 m)
+    for (let i = 0; i <= n; i++) occ.push(rect(ax + (bx - ax) * i / n, az + (bz - az) * i / n, 0.5, 0.5)); }
   const themes = [THEMES[(k * 3) % THEMES.length], THEMES[(k * 3 + 1 + (k >> 2)) % THEMES.length]];
   const pool = [...new Set(themes.flat())].flatMap(c => BY[c] || []);
   const pick = (filter) => {
