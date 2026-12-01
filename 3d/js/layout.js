@@ -4,6 +4,8 @@ import { WORLD } from './config.js';
 import { makeRng, pushOut } from './logic.js';
 import { HOUSE_PLANS, planModels, wallBoxes, doorX } from './housePlans.js';
 import { zoneAt, VILLAGE_HALF } from './zones.js';
+import { furnishHouse, furnitureModels } from './furnish.js';
+import { addScenery } from './scenery.js';
 
 // Dimensions [largeur x, longueur z] des modèles (yaw 0), mesurées dans les fichiers glTF.
 const DIM = {
@@ -17,7 +19,7 @@ const CAB = { a: -110, b: -104, n: 6 };   // cabane de départ (au cœur de la f
 const HOUSE_HALF = 4.1;     // marge pour les objets autour d'une maison
 
 export function buildLayout(seed = 1337) {
-  const rng = makeRng(seed), H = WORLD.half;
+  const rng = makeRng(seed), H = WORLD.half, frng = makeRng(seed + 5151), furniture = new Set();   // frng : meubles (rng à part, ne décale pas le reste du plan)
   const items = [];          // { model, x, z, yaw, scale? }
   const houses = [];         // { x, z, yaw, model, hw, hd }
   const colliders = [];
@@ -123,9 +125,14 @@ export function buildLayout(seed = 1337) {
     const T = (lx, lz) => { const u = lx - W / 2, v = lz - D / 2; return [cxw + u * c + v * sn, czw - u * sn + v * c]; };   // repère maison -> monde
     const dx = doorX(plan), door = T(dx, D);
     const h = { x: cxw, z: czw, yaw: phi, plan, hw: W / 2, hd: D / 2, ex, ez, door: { x: door[0], z: door[1] } };
+    h.props = furnishHouse(plan, plan.props, dx, houses.length, frng);
+    for (const m of furnitureModels(h.props)) furniture.add(m);
     houses.push(h);
     for (const [bx, bz, hx, hz] of wallBoxes(plan)) { const [wx, wz] = T(bx, bz); colliders.push({ x: wx, z: wz, hw: q ? hz : hx, hd: q ? hx : hz, h: 5 }); }
-    for (const [, px, pz, yw, hx, hz] of plan.props) { const [wx, wz] = T(px, pz), qq = Math.abs(Math.sin(yw + phi)) > 0.5; colliders.push({ x: wx, z: wz, hw: qq ? hz : hx, hd: qq ? hx : hz, h: 1.2 }); }
+    for (const [, px, pz, yw, hx, hz, , ph, kind] of h.props) {            // seuls les meubles posés au sol et assez hauts bloquent le passage
+      if (kind && (kind !== 'f' || ph < 0.4)) continue;
+      const [wx, wz] = T(px, pz), qq = Math.abs(Math.sin(yw + phi)) > 0.5; colliders.push({ x: wx, z: wz, hw: qq ? hz : hx, hd: qq ? hx : hz, h: 1.2 });
+    }
     { const [lx, lz] = T(plan.loot[0], plan.loot[1]); spot('house', lx, lz, 0.6, 0.6); h.crate = { x: lx, z: lz }; colliders.push({ x: lx, z: lz, hw: 0.3, hd: 0.3, h: 0.6 }); }
     const [px, pz] = T(dx + 1.4, D + 0.9);                          // porche : une caisse devant la porte
     items.push({ model: 'village/Prop_Crate.gltf', x: px, z: pz, yaw: rng() * 3, scale: 0.55 });
@@ -407,6 +414,7 @@ export function buildLayout(seed = 1337) {
     wp('PROP_08_WinterBench', x - fz * 2.2, z + fx * 2.2, yw + Math.PI / 2, 0.8); wp('PROP_10_LanternPost', x + fz * 2.2, z - fx * 2.2, 0, 0.3); wp('PROP_04_WinterSignpost', x - fx * 3.4, z - fz * 3.4, yw, 0.3);
   }
 
+  const scenery = addScenery({ items, colliders, free, onRoad, zoneAt, houses, spot, H, rng: makeRng(seed + 6262), CAB });
   const models = new Set([...items.map(i => i.model), ...grass.map(g => g.model), ...vehicles.map(v => v.model)]);
-  return { half: H, items, houses, colliders, trees, ringTrees, rocks, lootSpots, cabin, spawn, grass, vehicles, npcs, camps, bushes, stumps, fields, decor, models: [...models], houseModels: planModels(), isFree: free, onRoad, rng, zoneAt };
+  return { half: H, items, houses, colliders, trees, ringTrees, rocks, lootSpots, cabin, spawn, grass, vehicles, npcs, camps, bushes, stumps, fields, decor, models: [...models], houseModels: [...planModels(), ...furniture], isFree: free, onRoad, rng, zoneAt };
 }
