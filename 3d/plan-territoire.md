@@ -65,6 +65,11 @@ Demande : utiliser au moins 60 % des meubles, du terrain modulaire, des maisons 
 - **Catalogue** (`catalog.js`, données pures) : dimensions mesurées de 795 modèles (meubles Cozy 344, household 112, terrain 299, usine 20, maisons médiévales complètes 20).
 - **Ameublement** (`furnish.js`) : chaque maison reçoit 2 thèmes (chambre, salon, cuisine, bains, bureau, boulangerie, café, enfants…) ; on choisit toujours les modèles les moins utilisés ; grands meubles contre les murs (porte et coffre dégagés), objets au mur, tapis, luminaires au plafond, petits objets sur les tables ; seuls les meubles hauts au sol bloquent le passage.
 - **Décor** (`scenery.js`) : carrière = falaises, escarpements, 4 montagnes, grottes et mine (rails, étais, lampes) ; campagne = collines, clôtures, ponts, fleurs ; forêt = sous-bois, camps, ruines ; coin sud-est = plage ; 20 maisons médiévales complètes (quartiers du village et fermes) ; usine abandonnée = colonnes, murs de briques, passerelle, portail, tuyaux, accessoires.
-- **Couverture mesurée** (`layout`, graine 1337) : meubles 393/411 (96 %), terrain modulaire 294/299 (98 %), maisons complètes 20/20, usine 20/20. Non utilisés : les 45 pièces « Shell » (murs/sols/portes Cozy), à employer pour des boutiques enterables.
+- **Couverture mesurée** (`layout`, graine 1337) : meubles 371/411 (90 %), terrain modulaire 294/299 (98 %), maisons complètes 20/20, usine 20/20. Non utilisés : les 45 pièces « Shell » (murs/sols/portes Cozy), à employer pour des boutiques enterables.
 - Chargement complet (headless) : 18 s, aucune erreur JS ; 22 tests de simulation OK.
 - **À surveiller** : fluidité sur téléphone (nombre de pièces), orientation des meubles household (regardent peut-être vers l'arrière), maisons médiévales complètes non enterables.
+
+### Test complet des ajouts (01/12, après la mise en ligne)
+- 22 tests de simulation + test PNJ OK ; navigateur : chargement 19 s, aucune erreur JS, aucun modèle manquant (montagne, plage, maisons médiévales, usine visitées).
+- Bug trouvé : les meubles bloquaient l'accès au coffre de fouille (38/49 maisons accessibles contre 47/49 sans meubles). Corrigé dans `furnish.js` : couloir libre de 1 m entre la porte et le coffre → 47/49 (les 2 restantes, « Ferme » et « Maisonnette », sont aussi bloquées sans meubles : à examiner). Couverture meubles ramenée à 371/411 (90 %).
+- Fluidité : 3 à 8 FPS en rendu logiciel dans les zones chargées (montagne 6, plage 8, médiéval 3, usine 4) ; non représentatif d'un téléphone, à mesurer sur l'appareil.
