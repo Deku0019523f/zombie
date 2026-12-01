@@ -33,7 +33,7 @@
 - **Carburant** : réservoir par véhicule (`tank`), consommation (ralenti + accélération), panne sèche, jerrican (objet `fuel`, « Faire le plein » depuis le sac : véhicule conduit ou proche), butin (voitures, conteneurs, fûts, camps), troc chez les marchands, jauge dans le HUD, sauvegarde.
 - **Moteur sonore** : `audio.engine(ratio, on)`, hauteur liée à la vitesse ; coupé en panne/pause.
 - **Factions** (`npcs.js`) : `fightAI` commun gangs/police ; gangs ↔ police se combattent, tous deux ciblent les zombies ; les zombies qui n'ont pas repéré le joueur attaquent gangs et police (`zombieVsNpc`).
-- **PNJ attaquables** : marchands et policiers sont des cibles. Marchand attaqué : fuite (`fleeT`) puis retour à l'étal, plus de troc. Police provoquée : hostile 120 s (`angerT`), agents voisins alertés ; meurtre = alerte 70 m. Mort : marchandise / munitions lâchées, réapparition 15 min (`GANG.respawnCivil`). L'aide à la visée ignore les PNJ pacifiques.
+- **PNJ attaquables** : marchands et policièrs sont des cibles. Marchand attaqué : fuite (`fleeT`) puis retour à l'étal, plus de troc. Police provoquée : hostile 120 s (`angerT`), agents voisins alertés ; meurtre = alerte 70 m. Mort : marchandise / munitions lâchées, réapparition 15 min (`GANG.respawnCivil`). L'aide à la visée ignore les PNJ pacifiques.
 - **Butin rééquilibré** : `ZONE_LOOT` (village = vivres/soins, forêt = bois/allumettes, industrie = munitions/armes/carburant, campagne = vivres/carburant, carrière = armes simples), `LOOT_FAR` (armes et munitions ×0,6 près de la cabane → ×1,6 aux confins), tables `camp` et `post` (caisses des camps de gang et des postes de police), SMG et fusil trouvables.
 - **Assets ajoutés** : essences d'arbres par zone (pins, arbres morts, automne), cactus / fleurs / plantes / herbes (Quaternius), mobilier urbain Cenji étendu (≈ 60 modèles), 12 maisons Kenney de plus + arbres, immeubles Kenney « sample » en zone industrielle, tentes (camps de randonneurs), taches de sang (camps de gang), bonbonnes, tuyaux, barrières.
 - **Reste** : `modular_terrain` (format OBJ, falaises/grottes), pièces Kenney modulaires détaillées, Cenji hiver (glace/neige), mobilier Cozy Interiors supplémentaire ; pas d'étages ; performances mobiles à mesurer (17 FPS vus dans le menu).
@@ -49,7 +49,7 @@ Bugs / améliorations à traiter :
 3. Murs détruits en 10–25 s par 8 zombies, pas de réparation.
 4. Invite « Conduire » prioritaire sur « Fouiller » près d'un baril collé à un véhicule.
 5. `capInventory` supprime tout le stock d'une ressource lors d'un gros gain d'un coup.
-6. Libellé « jerrican » absent de la table NAME de game.js. (corrigé)
+6. Libellé « jerrican » absent de la table NAME de game.js.
 7. Barre d'objets (HUD) qui chevauche le personnage ; emplacements bois/pierre affichés à 0 malgré le stock.
 8. Pas d'étage ; performances mobiles non mesurées (17 FPS en rendu logiciel).
 
@@ -58,3 +58,13 @@ Bugs / améliorations à traiter :
 - Nouvelle pièce « Fenêtre » (Wall_Plaster_Window_Wide_Flat, 3 bois, touche 3), icône window.svg ; la porte passe en touche 4, feu 5, piège 6.
 - Libellé « jerrican » ajouté (game.js).
 - Reste : points 1–5 et 7–8 ci-dessus.
+
+## Phase 7 — Utilisation massive des assets (01/12/2026)
+Demande : utiliser au moins 60 % des meubles, du terrain modulaire, des maisons médiévales, etc. Formats incompatibles gérés sans conversion de fichiers (chargeurs OBJ+MTL ajoutés).
+- **Chargeur** (`assets.js`) : OBJ + matériaux `.mtl` partagés (terrain modulaire, pièce centrée et posée sur y = 0) ; meubles « household » (FBX, échelle 0,0018, couleurs d'origine) ; 6 chargements en parallèle.
+- **Catalogue** (`catalog.js`, données pures) : dimensions mesurées de 795 modèles (meubles Cozy 344, household 112, terrain 299, usine 20, maisons médiévales complètes 20).
+- **Ameublement** (`furnish.js`) : chaque maison reçoit 2 thèmes (chambre, salon, cuisine, bains, bureau, boulangerie, café, enfants…) ; on choisit toujours les modèles les moins utilisés ; grands meubles contre les murs (porte et coffre dégagés), objets au mur, tapis, luminaires au plafond, petits objets sur les tables ; seuls les meubles hauts au sol bloquent le passage.
+- **Décor** (`scenery.js`) : carrière = falaises, escarpements, 4 montagnes, grottes et mine (rails, étais, lampes) ; campagne = collines, clôtures, ponts, fleurs ; forêt = sous-bois, camps, ruines ; coin sud-est = plage ; 20 maisons médiévales complètes (quartiers du village et fermes) ; usine abandonnée = colonnes, murs de briques, passerelle, portail, tuyaux, accessoires.
+- **Couverture mesurée** (`layout`, graine 1337) : meubles 393/411 (96 %), terrain modulaire 294/299 (98 %), maisons complètes 20/20, usine 20/20. Non utilisés : les 45 pièces « Shell » (murs/sols/portes Cozy), à employer pour des boutiques enterables.
+- Chargement complet (headless) : 18 s, aucune erreur JS ; 22 tests de simulation OK.
+- **À surveiller** : fluidité sur téléphone (nombre de pièces), orientation des meubles household (regardent peut-être vers l'arrière), maisons médiévales complètes non enterables.
